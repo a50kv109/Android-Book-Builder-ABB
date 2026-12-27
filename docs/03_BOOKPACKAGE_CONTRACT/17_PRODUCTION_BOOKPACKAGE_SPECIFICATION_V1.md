@@ -1,10 +1,11 @@
 # 17. Нормативная спецификация `Production BookPackage` v1.0 (Проект)
 
-> **Статус документа:** `DRAFT NORMATIVE SPECIFICATION` (**НЕ УТВЕРЖДЕНА** владельцем проекта)  
+> **Статус документа:** `DRAFT NORMATIVE SPECIFICATION (rev. 2)` (**НЕ УТВЕРЖДЕНА** владельцем проекта)  
 > **Назначение:** единый контракт производственного полуфабриката `.bpkg`, который Станок № 1 (**BRN**) передаёт Станку № 2 (**ABB**) для сборки автономного offline Android-приложения конкретной книги **без повторного OCR, извлечения и реконструкции оригинала**.  
 > **Независимость от способа производства:** ABB не обязан знать, каким инструментом BRN подготовил книгу (текстовый слой PDF, Tesseract, другой OCR, VLM или ручная реконструкция). ABB работает исключительно со стандартизированными объектами, их привязками, связями и происхождением (`ABB-D02`).  
-> **Основание:** документы [`03`](./03_INPUT_CONTRACT_BPKG.md), [`13`](./13_PRODUCTION_BOOKPACKAGE_REQUIRED_CONTENT.md), [`14`](../04_BOOK_CLASSIFICATION/14_BOOK_CLASSIFICATION_AND_PROFILING.md), [`15`](../08_GAPS_AND_PROPOSALS/15_ARCHITECTURAL_CONTINUITY_AUDIT.md), [`16`](./16_PRODUCTION_CONTRACT_VALIDATION.md), `DECISIONS_LOG.md`, снимок BRN `e985fce`.  
-> **Ограничение этапа:** BRN, схемы M0.2 и программный код **не изменяются**. Открытые решения владельца (`OD-01..OD-07` и новые проектные уточнения `SD-01..SD-06`) **не утверждаются** данным документом.
+> **Основание:** документы [`03`](./03_INPUT_CONTRACT_BPKG.md), [`13`](./13_PRODUCTION_BOOKPACKAGE_REQUIRED_CONTENT.md), [`14`](../04_BOOK_CLASSIFICATION/14_BOOK_CLASSIFICATION_AND_PROFILING.md), [`15`](../08_GAPS_AND_PROPOSALS/15_ARCHITECTURAL_CONTINUITY_AUDIT.md), [`16`](./16_PRODUCTION_CONTRACT_VALIDATION.md), [`18`](./18_SPECIFICATION_CONSISTENCY_REVIEW.md), `DECISIONS_LOG.md`, снимок BRN `e985fce`.  
+> **Ограничение этапа:** BRN, схемы M0.2 и программный код **не изменяются**. Открытые решения владельца (`OD-01..OD-07`, `SD-01..SD-06`) **не утверждаются** данным документом.  
+> **Рабочее ТЗ для BRN:** см. [`19_BRN_PRODUCTION_PACKAGE_REQUIREMENTS.md`](./19_BRN_PRODUCTION_PACKAGE_REQUIREMENTS.md).
 
 ---
 
@@ -114,7 +115,7 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 | `created_at` | `string` (RFC 3339) | `MIN` | Нет | Дата-время сборки пакета |
 | `producer` | `object` | `MIN` | Нет | `{ name: string, version: string, build_ref?: string \| null }` *(без утечки внутренних секретов)* |
 | `capabilities` | `string[]` | `MIN` | Нет | Уникальный список фактически включённых возможностей: `source_pdf`, `full_text`, `toc`, `page_map`, `tables_structured`, `tables_crops`, `formulas_structured`, `formulas_latex`, `formulas_mathml`, `formulas_crops`, `assets_catalog`, `cover`, `figures`, `schemes`, `semantic_descriptions`, `relations_graph`, `search_fts5`, `id_aliases`, `provenance_mapping`, `aux_pdf_sources`, `corrections_summary`, `concepts`, `indexes`, `markdown_export`, `quality_report` |
-| `paths` | `object` | `RECOMMENDED` | Нет | Явная карта относительных путей (на случай переопределений в будущих версиях, по умолчанию стандартная структура §1.2) |
+| `paths` | `object` | `RECOMMENDED` | Нет | Карта относительных путей **только** из фиксированного списка ролей (`source_pdf`, `book_source`, `page_map`, `passport_metadata`, `sources`, `source_mapping`, `corrections_summary`, `tables`, `formulas`, `assets_catalog`, `id_aliases`, `readiness_report`, `quality_report`, `concepts`, `indexes`, `book_md`, `search_db`) |
 
 ### 2.2. `manifest.json` — `[MIN]` *(существующий M0.2 v1.0.0)*
 - **`REQUIRED`** Сохраняет полную совместимость с M0.2: `schema_version`, `min_runtime_version`, `book_id`, `title`, `authors[]`, `language`, `languages[]`, `page_count`, `package_profile`, `source_pdf_sha256`, `created_at`, опциональные `publisher`, `isbn`, `edition`, `cover_path`.
@@ -135,10 +136,9 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 - **`REQUIRED`:** **`nodes.json` запрещено использовать как единственный источник текста книги**, так как M0.2 допускает обрезку `text_excerpt` до 320 символов (`GAP-01`). Все полные данные живут в `content/book-source.json`.
 
 ### 2.6. `relations.json` — `[MIN: [] / EXT: граф]` *(M0.2 + `PROPOSED` расширение `ISS-09`)*
-- Массив направленных связей `{ relation_id, source_node_id, target_node_id, type, verification_status, label?, evidence_anchor?, source_method? }`.
-- Допустимые `type` (`PROPOSED` расширение M0.2): `"references"` | `"defines"` | `"illustrates"` | `"explains"` | `"contains"` | `"continues"` | `"derived_from"` | `"cites"` | `"see_also"`.
-- **`REQUIRED`:** `source_node_id` и `target_node_id` обязаны существовать в `content/book-source.json`; в `minimal` допустим пустой массив `[]`.
-- **`PROPOSED` (`ISS-09`):** добавить опциональный `evidence_anchor` (`region_anchor`), указывающий на фразу «см. рис. 4.2» или «по формуле (3.1)» в оригинале.
+- В **текущем** v1.0 сохраняется совместимость с замороженной схемой M0.2 `relations.schema.json`; для `minimal` допустим пустой массив `[]`.
+- **`PROPOSED` (`relations-ext.schema.json`, не заменяет M0.2):** для M2+ предложена обёртка `{ schema_version, book_id, relations: [{ relation_id, source_node_id, target_node_id, type, verification_status, label?, evidence_anchor?, source_method? }] }` с типами `"references"` | `"defines"` | `"illustrates"` | `"explains"` | `"contains"` | `"continues"` | `"derived_from"` | `"cites"` | `"see_also"` и опциональным `evidence_anchor` (`ISS-09`).
+- **`REQUIRED`:** `source_node_id` и `target_node_id` обязаны существовать в `content/book-source.json`.
 
 ### 2.7. `package-integrity.json` — `[MIN]` *(M0.2 + фикс `ISS-07`, `ISS-10`)*
 - `{ algorithm: "sha256", generated_at, files: { "<relative_path>": { sha256, size_bytes } } }`.
@@ -162,13 +162,14 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 | `blocks[].numbering_label` | `string \| null` | `OPT` | Да | Напр. `"§ 2.3"`, `"п. 4.1.2"`, `"Рис. 12"`, `"(3.4)"` |
 | `blocks[].list_meta` | `object \| null` | `OPT` | Да | `{ depth: integer>=0, marker: string\|null, ordered: boolean }` |
 | `blocks[].effective_text` | `string \| null` | `MIN` | Да | **ПОЛНЫЙ** текст без обрезки; `null` только для нетекстовых объектов или `NOT_PROCESSED`/`EXTRACTION_ERROR`/`LOST` |
-| `blocks[].raw_text` | `string \| null` | `FULL` | Да | Исходный текст слоя/OCR до правок (`REQUIRED` если производилась правка; иначе может совпадать с `effective_text` или быть `null` для `NOT_PROCESSED`) |
+| `blocks[].raw_text` | `string \| null` | `OPT` *(обяз. при правке)* | Да | Исходный текст слоя/OCR до правок (`REQUIRED`, если `effective_text` отличается от исходного извлечения) |
 | `blocks[].dehyphenation_edits` | `array \| null` | `EXT` | Да | Список исправлений переносов `{ offset, before, after }` |
-| `blocks[].language` | `string \| null` | `OPT` | Да | BCP 47, если отличается от основного языка книги |
+| `blocks[].language` | `string \| null` | `OPT` | Да | BCP 47 (напр. `"ru"`, `"en"`, `"de"`), если отличается от основного языка книги *(задел многоязычного чтения; переводы в BRN v1.0 **не** входят)* |
+| `blocks[].writing_direction` | `enum \| null` | `OPT` | Да | `"ltr"` \| `"rtl"` \| `"ttb"` \| `null` (переопределение направления для смешанных вставок) |
 | `blocks[].anchors` | `object[]` | `MIN` | Нет | Массив привязок к `source.pdf` (см. раздел 4; может быть `[]` только для чисто синтетических структурных контейнеров) |
-| `blocks[].semantic_title` | `string \| null` | `FULL` | Да | «Что это за объект» (`GAP-17`); запрещено выдумывать |
-| `blocks[].semantic_description` | `string \| null` | `FULL` | Да | Краткое пояснение содержания объекта (`GAP-17`) |
-| `blocks[].structure_ref` | `object \| null` | `MIN` (для `table`/`formula`) | Да | `{ kind: "table"\|"formula", ref_id: string, file: string, available: boolean }` *(в `minimal` допустимо `available: false` при наличии `fallback_asset_path` или `anchors`!)* |
+| `blocks[].semantic_title` | `string \| null` | `OPT` (`FULL`: `tables`/`formulas`/`assets`) | Да | «Что это за объект» (`GAP-17`); запрещено выдумывать |
+| `blocks[].semantic_description` | `string \| null` | `OPT` (`FULL`: `tables`/`formulas`/`assets`) | Да | Краткое пояснение содержания объекта (`GAP-17`) |
+| `blocks[].structure_ref` | `object \| null` | `MIN` (для `table`/`formula`) | Да | `{ kind: "table"\|"formula", ref_id: string, file: string\|null, entry_present: boolean, parse_state: "full"\|"partial"\|"crop_only"\|"unparsed"\|"absent" }`. При `entry_present: false` (напр. в `minimal`) `file` обязан быть `null` и `parse_state: "absent"` |
 | `blocks[].asset_refs` | `string[]` | `OPT` | Нет | Относительные пути в `assets/*` (включая кропы нераспознанных формул/таблиц в `minimal`!) |
 | `blocks[].status` | `StatusEnvelope` | `MIN` | Нет | Обязательная модель A2–A3 (см. раздел 6) |
 
@@ -190,17 +191,23 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 | `notes` / `footnotes` | `string[]` | `FULL` | Нет | Примечания и сноски под таблицей |
 | `continued_from_table_id` | `string \| null` | `OPT` | Да | Ссылка на предыдущую часть многостраничной таблицы |
 | `continued_on_pages` | `integer[]` | `OPT` | Нет | 0-based `page_index` продолжений |
+| `mention_node_ids` | `string[]` | `OPT` | Нет | Ссылки на повторные упоминания таблицы в тексте или перечне таблиц *(не создавать дубль таблицы!)* |
 | `asset_crop_path` | `string \| null` | `FULL` | Да | **Обязателен**, если `status.reliability_status != "CHECKED"` или структура неполная (`REQUIRED`) |
 | `anchors` | `RegionAnchor[]` | `FULL` | Нет | Одна или несколько областей на страницах PDF |
 | `status` | `StatusEnvelope` | `FULL` | Нет | Честный статус A2–A3 |
 
 ### 2.10. `structures/formulas.json` — `[FULL]` *(в `MIN` допускаются заглушки в `book-source.json`)*
+
+> **Практическое правило для формул (`REQUIRED`):** у каждой формулы различаются, но однозначно связаны: (1) **внутренний `formula_id`** (равный `node_id`), (2) **напечатанный номер `equation_number`** (если есть в книге), (3) **страница и область `anchors[]`** в `source.pdf`, (4) **связь с местом в нормализованном тексте** (`node_id` / `text_anchor_node_id`). **Повторные упоминания формулы** в тексте, указателе формул или перечне в конце книги **обязаны ссылаться на тот же `formula_id`** (через `mention_node_ids[]` и/или `structure_ref.ref_id`), а не создавать новую независимую формулу. Сложные уровни математической экспертизы и доказательства эквивалентности **не требуются**.
+
 | Поле (элемента `formulas[]`) | Тип | Обяз. | Nullable | Описание |
 | :--- | :--- | :---: | :---: | :--- |
-| `formula_id` / `node_id` | `string` | `FULL` | Нет | Стабильный ID, совпадает с блоком `kind="formula"` |
-| `equation_number` | `string \| null` | `FULL` | Да | Напр. `"(4.12)"`, `"3.1"` |
+| `formula_id` / `node_id` | `string` | `FULL` | Нет | Внутренний стабильный ID, совпадает с основным блоком `kind="formula"` |
+| `equation_number` | `string \| null` | `FULL` | Да | Напечатанный в книге номер (напр. `"(4.12)"`, `"3.1"`); отдельное поле, не заменяет `formula_id`! |
+| `text_anchor_node_id` | `string \| null` | `OPT` | Да | Ссылка на связанное место в нормализованном тексте (по умолчанию совпадает с `node_id`) |
+| `mention_node_ids` | `string[]` | `OPT` | Нет | Список `node_id` повторных упоминаний (текст, указатель/перечень формул в конце книги) — ссылаются на **тот же** `formula_id` |
 | `display_mode` | `enum` | `FULL` | Нет | `"block"` \| `"inline"` |
-| `raw_text` | `string \| null` | `FULL` | Да | **Полный** текст формулы без обрезки 140/320 симв. |
+| `raw_text` | `string \| null` | `FULL` | Да | **Полный** текст формулы без обрезки 140/320 симв. (`null` допустим при `math_format: "none"`) |
 | `math_format` | `enum` | `FULL` | Нет | `"none"` \| `"raw_text"` \| `"latex_heuristic"` \| `"latex_verified"` \| `"mathml"` |
 | `latex` / `mathml` | `string \| null` | `OPT` | Да | Эвристику **запрещено** помечать как `latex_verified` (`REQUIRED`) |
 | `variables` | `array \| null` | `EXT` | Да | Опц. расшифровка символов `{ symbol, meaning, unit? }` |
@@ -211,10 +218,11 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 
 ### 2.11. `navigation/page-map.json` — `[MIN]` (`REQUIRED`)
 Описывает **каждую** страницу `source.pdf` (`0 .. page_count - 1`) без пропусков — ключ к корректному переходу PDF ⇄ Reflow (см. раздел 4):
-- `page_index` (`0..page_count-1`, строго все страницы), `printed_page_label` (`string | null`), `width_pt` (`> 0`), `height_pt` (`> 0`), `rotation_deg` (`0 | 90 | 180 | 270`), `media_box` (`[x0,y0,x1,y1]`), `crop_box` (`[x0,y0,x1,y1] | null`), `coordinate_space` (`"display_normalized_top_left"`), `coverage_class` (`"text_layer"` | `"ocr_layer"` | `"hybrid"` | `"image_only"` | `"blank"` | `"unprocessed"`), `node_ids[]` (упорядоченный список `node_id` на странице).
+- `page_index` (`0..page_count-1`, строго все страницы), `printed_page_label` (`string | null`), `width_pt` / `height_pt` (`> 0`, **размеры отображённой страницы после `crop_box` и `rotation_deg`**), `rotation_deg` (`0 | 90 | 180 | 270`, по часовой стрелке), `media_box` / `crop_box` (`[x0,y0,x1,y1]` в **сыром PDF User Space**, `pt`, начало в левом нижнем углу, **до** `/Rotate`), `coordinate_space` (`"display_normalized_top_left"`), `coverage_class` (`"text_layer"` | `"ocr_layer"` | `"hybrid"` | `"image_only"` | `"blank"` | `"unprocessed"`), `node_ids[]` (упорядоченный список `node_id` на странице).
 
 ### 2.12. `navigation/id-aliases.json` — `[FULL при package_revision > 1]` (`REQUIRED` при изменении ID)
 - Массив `{ old_id, new_id, entity_kind, reason: "split"|"merge"|"reextracted"|"normalized"|"renamed", confidence: number [0..1] | null, from_revision, to_revision }`.
+- **`REQUIRED` инварианты:** `from_revision < to_revision`, `old_id != new_id`, запрет циклов между ревизиями (подробный 5-проходный алгоритм сопоставления — [`18_SPECIFICATION_CONSISTENCY_REVIEW.md`](./18_SPECIFICATION_CONSISTENCY_REVIEW.md), разд. 5).
 
 ### 2.13. `assets/catalog.json` — `[FULL]` *(в `MIN` — опционально, если приложены кропы нераспознанных формул/таблиц)*
 - Единый реестр всех бинарных ресурсов в `assets/`: `asset_path`, `kind` (`"cover"` | `"figure"` | `"scheme"` | `"table_crop"` | `"formula_crop"` | `"other"`), `mime_type`, `sha256`, `size_bytes`, `width_px`, `height_px`, `node_id` (`string | null`), `caption` (`string | null`), `alt_text` (`string | null`), `semantic_title` (`string | null`), `semantic_description` (`string | null`), `anchors[]`, `status`.
@@ -227,6 +235,7 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
   - `subject_domains[]`: `{ value, topics[], custom_label?, source, confidence?, verification_status }` *(допустимо `[]`)*;
   - `genre`: `string | null`;
   - `bibliographic_classifications[]`: `{ scheme: "BBK"|"UDK"|"DDC"|"LCC"|"GRNTI"|"OECD"|"CUSTOM", custom_scheme_name?, raw_value, normalized_value?, edition_hint?, source, source_page_index?, verification_status }` *(оригинальное написание в `raw_value` сохраняется символ в символ; при отсутствии — `[]`, **не ошибка**!)*.
+  - **Статус проверки в паспорте (`A2`):** `verification_status` использует явные значения `"human_confirmed"` | `"auto_extracted"` | `"unverified"` | `"ambiguous"` — чтобы исключить путаницу автоизвлечения с проверкой человеком!
 - `reconstruction_passport`: `disclaimer` (обязательный непустой текст), `primary_source_rule: "original_pdf_is_authoritative"`, `produced_at`, `producer_name`, `producer_version`, `methods_summary[]` *(без выдумывания и без раскрытия приватных ключей)*.
 
 ### 2.15. `provenance/sources.json` — `[MIN]` (`REQUIRED`)
@@ -236,12 +245,8 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 ### 2.16. `provenance/source-mapping.json` — `[FULL]` (`RECOMMENDED`, `GAP-21`)
 - Реализует триаду **`SOURCE + FLOW + STATE history`** на уровне отдельных узлов/объектов (см. раздел 6).
 
-### 2.17. `provenance/corrections-summary.jsonl` — `[EXT]` (`RECOMMENDED`)
-- JSON Lines: одна строка на существенное изменение текста/структуры/статуса `{ event_id, node_id, timestamp, actor_kind: "human"|"rule"|"pipeline", field, before_hash, after_hash, summary, source_ref? }`.
-
-### 2.18. `content/concepts.json` и `navigation/indexes.json` — `[EXT]` (`PROPOSED`)
-- `concepts.json`: термины и понятия `{ concept_id, label, aliases[], definition_node_ids[], occurrence_node_ids[], verification_status }`.
-- `indexes.json`: предметный/алфавитный/именной указатель `{ index_id, kind: "subject"|"alphabetic"|"author"|"symbol"|"custom", title, entries: [{ term, target_node_ids[], page_labels[], subentries[] }] }`.
+### 2.17–2.18, 2.20. Резервные файлы `EXT` (`OUT_OF_SCOPE_V1_0` — вне обязательных схем v1.0)
+- `provenance/corrections-summary.jsonl`, `content/concepts.json`, `navigation/indexes.json`, `reports/quality-report.json` и `content/book.md` сохранены в дереве как **резерв расширения** (не обязательны для контракта v1.0 и **не требуют** отдельных JSON Schema на текущем этапе).
 
 ### 2.19. `reports/readiness-report.json` — `[MIN]` (`REQUIRED`, `A6`)
 - `production_readiness` (`"production"` | `"working"`), `completeness_tier`, `consumer_warnings[]` (`{ code, severity: "info"|"warning"|"blocker", message, affected_count? }`), `missing_capabilities[]`, `unresolved_counts`.
@@ -253,9 +258,6 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
   5. `grounding_and_links` (доля узлов с валидным `bbox`/`quote_hash`, `relations`);
   6. `verification_coverage` (отдельные счётчики `CHECKED` человеком vs `RECOGNIZED` vs `UNCERTAIN` vs `LOST` vs техн. ошибки `processing_state`);
   7. `metadata_and_classification` (библиография, ББК/УДК, дисклеймер).
-
-### 2.20. `reports/quality-report.json` — `[EXT]` (`RECOMMENDED`)
-- Постраничная диагностика (`page_index`, `garbage_ratio`, `estimated_cer`, `estimated_wer`, `notes[]`).
 
 ---
 
@@ -338,7 +340,8 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 
 - Даже в уровне **`minimal`** нераспознанная формула или таблица **не должна исчезать** из `content/book-source.json`.
 - Она сохраняется как блок `kind: "formula"` / `"table"` со своим стабильным `node_id`, `reading_order`, `parent_node_id`, `anchors[]` (координаты и страница `source.pdf`), честным `status` и, при наличии, `asset_refs: ["assets/formulas/<id>.png"]` (или `assets/tables/<id>.png`).
-- В `minimal` допустимо `effective_text: null` и `structure_ref: { ..., available: false }`. В `full` добавляются полные файлы `structures/tables.json` и `structures/formulas.json` и обязательные кропы для непроверенных объектов.
+- В `minimal` допустимо `effective_text: null` и `structure_ref: { kind: "formula", ref_id: "...", file: null, entry_present: false, parse_state: "absent" }`. В `full` добавляются полные файлы `structures/tables.json` и `structures/formulas.json` (если запись-заглушка есть — `entry_present: true`, `parse_state: "crop_only" | "partial" | "full"`) и обязательные кропы для непроверенных объектов.
+- **Кропы в `minimal` без `assets/catalog.json`:** разрешены; отсутствие `catalog.json` в `minimal` не является ошибкой, но каждый файл из `asset_refs[]` обязан присутствовать в `package-integrity.json` и ZIP.
 
 ### 5.3. Связь текста, структуры, графики и семантики
 
@@ -357,7 +360,7 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 
 | Поле | Допустимые значения | Нормативное правило |
 | :--- | :--- | :--- |
-| `reliability_status` | `"RECOGNIZED"` \| `"CHECKED"` \| `"RECONSTRUCTED"` \| `"UNCERTAIN"` \| `"LOST"` | **`CHECKED`** разрешён **только** при `human_verification.status == "confirmed"` (`A2`). **`LOST`** разрешён **только** при подтверждённом дефекте самого оригинала (`A3`) |
+| `reliability_status` | `"RECOGNIZED"` \| `"CHECKED"` \| `"RECONSTRUCTED"` \| `"UNCERTAIN"` \| `"LOST"` | **`CHECKED`** разрешён **только** при `processing_state == "PROCESSED"`, `human_verification.status == "confirmed"` и `verified_at != null` (`A2`). **`LOST`** разрешён **только** при подтверждённом дефекте самого оригинала (`A3`) и **несовместим** с `EXTRACTION_ERROR`/`OCR_ERROR`/`RECONCILIATION_ORPHANED` |
 | `processing_state` | `"PROCESSED"` \| `"NOT_PROCESSED"` \| `"EXTRACTION_ERROR"` \| `"OCR_REQUIRED"` \| `"OCR_ERROR"` \| `"RECONCILIATION_ORPHANED"` | Технические ошибки кодируются **здесь**, а не как `LOST` (`A3`) |
 | `auto_check` | `{ status: "passed"\|"warning"\|"failed"\|"not_run", checks: string[], checked_at: string\|null }` | Хранится отдельно; `"passed"` **никогда** не даёт `CHECKED` (`A2`) |
 | `human_verification` | `{ status: "not_reviewed"\|"confirmed"\|"rejected"\|"needs_review", verified_at: string\|null, reviewer_role: string\|null, note: string\|null }` | Без хранения личных email/секретов в `.bpkg` |
@@ -435,9 +438,18 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
    - `package-integrity.json` содержит `sha256` и `size_bytes` каждого файла (без self-hash);
    - перекрёстная сверка `manifest.source_pdf_sha256 == package-integrity["source.pdf"].sha256 == provenance/sources.json[primary].sha256`;
    - любое расхождение вызывает жёсткий отказ (`REJECT_INTEGRITY_MISMATCH`, `Fail Closed`).
-4. **Неизвестные поля (`PROPOSED`):**
-   - В файлах совместимости M0.2 (`manifest`, `toc`, `nodes`, `relations`, `package-integrity`) соблюдаются строгие правила M0.2.
-   - В новых файлах `Production BookPackage` (`package-meta`, `book-source`, `tables`, `formulas`, `page-map`, `passport/metadata`, `sources`, `source-mapping`, `assets/catalog`, `readiness-report`) действует политика **контролируемой расширяемости**: пользовательские/будущие поля разрешены внутри объекта расширения с префиксом **`x_`** (`^x_[a-z0-9_]+$`) при `additionalProperties: false` на основном уровне — либо ABB игнорирует неизвестные `x_*` поля (с `info`-сообщением в журнале приёмки), не ломая сборку. Это защищает от опечаток в стандартных именах и одновременно не блокирует эволюцию в рамках `MINOR`-версий.
+4. **Неизвестные поля и `MINOR`-совместимость (`PROPOSED`, `SD-03`):**
+   - В файлах совместимости M0.2 соблюдаются строгие правила M0.2.
+   - В новых файлах `Production BookPackage` расширения допускаются под префиксом **`x_`** (`^x_[a-z0-9_]+$`, согласованно на корневых и вложенных объектах; пространства имён `x_brn_*`, `x_abb_*`, `x_vendor_*`).
+   - **Три режима SemVer-валидации** (снимают конфликт `additionalProperties: false` с `MINOR`-обновлениями):
+     - `pkg.MAJOR != abb.supportedMajor` → жёсткий отказ (`REJECT_UNSUPPORTED_VERSION`);
+     - `pkg.MAJOR == abb.supportedMajor` и `pkg.MINOR <= abb.supportedMinor` → **строгая** проверка схемы (опечатки в ключах отклоняются);
+     - `pkg.MAJOR == abb.supportedMajor` и `pkg.MINOR > abb.supportedMinor` → **толерантная** проверка (неизвестные необязательные поля пропускаются с `WARN_NEWER_MINOR_FIELD`).
+   - Проверка `min_runtime_version` выполняется как **`abb_runtime_version >= min_runtime_version`**, а не равенство `MAJOR`.
+
+5. **Многоязычное чтение (задел вне BRN v1.0):**
+   - BRN **не обязан** создавать переводы и не включает их в обязательный пакет v1.0.
+   - Достаточная точка расширения в v1.0: исходный язык книги в `manifest.json`/`passport/metadata.json` и опциональные `blocks[].language` (BCP 47) + `blocks[].writing_direction` в `content/book-source.json`. Будущие переводы создаёт ABB/внешняя система и хранит отдельно по ключу `(translation_set_id, source_node_id)`, не перезаписывая оригинальный текст и структуру.
 
 ---
 
@@ -493,7 +505,7 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
   "capabilities": [
     "source_pdf", "full_text", "toc", "page_map",
     "tables_structured", "tables_crops",
-    "formulas_crops", "assets_catalog", "figures",
+    "formulas_structured", "formulas_crops", "assets_catalog", "figures",
     "semantic_descriptions", "provenance_mapping"
   ]
 }
@@ -522,7 +534,7 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
     "human_verified": false
   },
   "publication_types": [
-    { "value": "handbook", "custom_label": null, "source": "title_page_explicit", "confidence": 1.0, "verification_status": "verified" }
+    { "value": "handbook", "custom_label": null, "source": "title_page_explicit", "confidence": 1.0, "verification_status": "auto_extracted" }
   ],
   "subject_domains": [
     { "value": "mechanical_engineering", "topics": ["машиностроительное черчение"], "custom_label": null, "source": "bibliographic_index", "confidence": 0.9, "verification_status": "unverified" }
@@ -566,7 +578,7 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
   ],
   "semantic_title": null,
   "semantic_description": null,
-  "structure_ref": { "kind": "formula", "ref_id": "frm_04_12_3d8f11", "file": "structures/formulas.json", "available": true },
+  "structure_ref": { "kind": "formula", "ref_id": "frm_04_12_3d8f11", "file": "structures/formulas.json", "entry_present": true, "parse_state": "crop_only" },
   "asset_refs": ["assets/formulas/frm_04_12_3d8f11.png"],
   "status": {
     "reliability_status": "UNCERTAIN",
@@ -626,7 +638,7 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 - **`REJECT_WORKSPACE_ARCHIVE`:** `package_kind != "production"` (например, `.brn-workspace.zip`).
 - **`REJECT_MISSING_SOURCE_PDF`:** отсутствует `source.pdf`, не читается как валидный PDF или сохранён не методом `STORE` *(доп. правило: не-`STORE` для `source.pdf` — минимум `WARN_SOURCE_PDF_COMPRESSED` или `REJECT`, уточняется при реализации)*.
 - **`REJECT_INTEGRITY_MISMATCH`:** несоответствие `package-integrity.json` (self-hash, отсутствует файл в списке, лишний файл в ZIP, не совпал `sha256` или `size_bytes`) либо расхождение `source_pdf_sha256` между `manifest.json`, `package-integrity.json` и `provenance/sources.json`.
-- **`REJECT_UNSUPPORTED_VERSION`:** `MAJOR` версии `format_version` или `min_runtime_version` не поддерживается данным ABB.
+- **`REJECT_UNSUPPORTED_VERSION`:** `format_version.MAJOR != abb.supportedMajor`, либо `abb_runtime_version < manifest.min_runtime_version`.
 
 ### 13.2. Валидация схем и уровня комплектности
 - **`REJECT_SCHEMA_INVALID`:** любой обязательный JSON-файл не проходит соответствующую Draft 2020-12 схему.
@@ -638,13 +650,13 @@ book-package.bpkg  (ZIP; source.pdf, assets/*, search.db — методом STOR
 - **`REJECT_TRUNCATED_TEXT`:** `text_truncation_policy != "never_truncate"` или обнаружено несоответствие `content/book-source.json` (пустой при наличии текстовых страниц без статуса `NOT_PROCESSED`/`OCR_REQUIRED`).
 - **`REJECT_DUPLICATE_OR_BROKEN_ID`:** дубли `node_id` / `reading_order`, битые ссылки `parent_node_id`, `toc.json → node_id`, `relations.json → source_node_id`/`target_node_id`, `structure_ref.ref_id`.
 - **`REJECT_INVALID_BBOX`:** `x0 >= x1`, `y0 >= y1`, выход за `[0..1]`, `page_index < 0` или `>= page_count`, неполный `page-map.json` (количество записей ≠ `page_count`).
-- **`REJECT_INVALID_STATUS_INVARIANT`:** `reliability_status == "CHECKED"` при `human_verification.status != "confirmed"` (`A2`).
+- **`REJECT_INVALID_STATUS_INVARIANT`:** `CHECKED` без `PROCESSED` + `confirmed` + `verified_at != null` (`A2`), либо `LOST` с `EXTRACTION_ERROR`/`OCR_ERROR`/`RECONCILIATION_ORPHANED` (`A3`).
 - **`REJECT_MISSING_FALLBACK_CROP`:** в уровне `full`/`extended` у таблицы/формулы со статусом `!= CHECKED` (или `math_format` не `latex_verified`/`mathml`) отсутствует `asset_crop_path` либо файл отсутствует в ZIP.
 - **`WARN_MISSING_OPTIONAL_METADATA`:** отсутствуют `isbn`, `publisher`, `edition`, `year`, `BBK`/`UDK` (`null`/`[]`) — **никогда не является `REJECT`**.
 - **`WARN_UNVERIFIED_OBJECTS`:** доля `UNCERTAIN`/`OCR_REQUIRED`/`LOST` объектов (выносится в паспорт и отчёт о сборке).
-- **`WARN_LEGACY_SEQUENTIAL_IDS`:** обнаружен шаблон хрупких ID `^p\d+_(b|img)\d+$` (предупреждение о риске отвязки закладок при обновлении).
+- **`WARN_LEGACY_SEQUENTIAL_IDS`:** обнаружен шаблон хрупких ID `^p\d+_(b|img)\d+$` только в режиме совместимости M0.2 (для новых `production`-пакетов v1.0+ — `REJECT`).
 - **`WARN_LATEX_HEURISTIC_ONLY`:** формулы с `math_format: "latex_heuristic"` — ABB обязан отображать их через кроп оригинала.
-- **`WARN_UNKNOWN_EXTENSION_FIELD`:** встречено `x_*` поле (игнорируется без сбоя).
+- **`WARN_UNKNOWN_EXTENSION_FIELD`:** встречено `x_*` поле (игнорируется без сбоя); при `pkg.MINOR > abb.supportedMinor` — `WARN_NEWER_MINOR_FIELD`.
 
 ---
 

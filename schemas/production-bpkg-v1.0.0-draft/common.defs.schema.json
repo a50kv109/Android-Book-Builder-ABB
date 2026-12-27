@@ -54,6 +54,7 @@
     "pageAnchor": {
       "type": "object",
       "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
       "required": ["kind", "page_index"],
       "properties": {
         "kind": { "const": "page_anchor" },
@@ -64,6 +65,7 @@
     "regionAnchor": {
       "type": "object",
       "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
       "required": ["kind", "page_index", "coordinate_space", "bbox"],
       "properties": {
         "kind": { "const": "region_anchor" },
@@ -95,7 +97,13 @@
     },
     "verificationStatus": {
       "type": "string",
-      "enum": ["verified", "unverified", "ambiguous"]
+      "enum": ["verified", "unverified", "ambiguous"],
+      "description": "Legacy M0.2 3-value verification status (retained only for M0.2-compatible relations)."
+    },
+    "passportVerificationStatus": {
+      "type": "string",
+      "enum": ["human_confirmed", "auto_extracted", "unverified", "ambiguous"],
+      "description": "A2-safe status distinguishing human confirmation from automatic extraction in passport/metadata.json."
     },
     "reliabilityStatus": {
       "type": "string",
@@ -115,6 +123,7 @@
     "autoCheck": {
       "type": "object",
       "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
       "required": ["status", "checks", "checked_at"],
       "properties": {
         "status": { "type": "string", "enum": ["passed", "warning", "failed", "not_run"] },
@@ -125,6 +134,7 @@
     "humanVerification": {
       "type": "object",
       "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
       "required": ["status", "verified_at", "reviewer_role", "note"],
       "properties": {
         "status": { "type": "string", "enum": ["not_reviewed", "confirmed", "rejected", "needs_review"] },
@@ -136,6 +146,7 @@
     "statusEnvelope": {
       "type": "object",
       "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
       "required": ["reliability_status", "processing_state", "auto_check", "human_verification"],
       "properties": {
         "reliability_status": { "$ref": "#/$defs/reliabilityStatus" },
@@ -143,16 +154,32 @@
         "auto_check": { "$ref": "#/$defs/autoCheck" },
         "human_verification": { "$ref": "#/$defs/humanVerification" }
       },
-      "if": {
-        "properties": { "reliability_status": { "const": "CHECKED" } }
-      },
-      "then": {
-        "properties": {
-          "human_verification": {
-            "properties": { "status": { "const": "confirmed" } }
+      "allOf": [
+        {
+          "if": { "properties": { "reliability_status": { "const": "CHECKED" } } },
+          "then": {
+            "properties": {
+              "processing_state": { "const": "PROCESSED" },
+              "human_verification": {
+                "properties": {
+                  "status": { "const": "confirmed" },
+                  "verified_at": { "$ref": "#/$defs/rfc3339" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "reliability_status": { "const": "LOST" } } },
+          "then": {
+            "properties": {
+              "processing_state": {
+                "not": { "enum": ["EXTRACTION_ERROR", "OCR_ERROR", "RECONCILIATION_ORPHANED"] }
+              }
+            }
           }
         }
-      }
+      ]
     }
   }
 }

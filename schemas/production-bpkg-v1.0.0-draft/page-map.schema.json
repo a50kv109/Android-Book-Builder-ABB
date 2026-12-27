@@ -37,11 +37,29 @@
         "properties": {
           "page_index": { "type": "integer", "minimum": 0 },
           "printed_page_label": { "type": ["string", "null"] },
-          "width_pt": { "type": "number", "exclusiveMinimum": 0 },
-          "height_pt": { "type": "number", "exclusiveMinimum": 0 },
-          "rotation_deg": { "type": "integer", "enum": [0, 90, 180, 270] },
-          "media_box": { "$ref": "common.defs.schema.json#/$defs/pdfBox" },
-          "crop_box": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/pdfBox" }, { "type": "null" }] },
+          "width_pt": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Displayed page width in points AFTER applying crop_box and rotation_deg."
+          },
+          "height_pt": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Displayed page height in points AFTER applying crop_box and rotation_deg."
+          },
+          "rotation_deg": {
+            "type": "integer",
+            "enum": [0, 90, 180, 270],
+            "description": "Clockwise PDF /Rotate angle in degrees."
+          },
+          "media_box": {
+            "$ref": "common.defs.schema.json#/$defs/pdfBox",
+            "description": "Raw PDF User Space [x0, y0, x1, y1] in points, bottom-left origin, PRE-/Rotate."
+          },
+          "crop_box": {
+            "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/pdfBox" }, { "type": "null" }],
+            "description": "Optional raw PDF User Space crop box (bottom-left origin, pre-/Rotate); null means use media_box."
+          },
           "coordinate_space": { "const": "display_normalized_top_left" },
           "coverage_class": {
             "type": "string",

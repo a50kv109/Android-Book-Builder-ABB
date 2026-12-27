@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/relations-ext.schema.json",
   "title": "relations.json Proposed Extension (Draft 1.0.0)",
-  "description": "DRAFT / PROPOSED extension proposal for relations.json addressing ISS-09 (evidence_anchor). Does NOT modify BRN M0.2 relations.schema.json.",
+  "description": "DRAFT / PROPOSED M2+ wrapper proposal for relations.json addressing ISS-09 (evidence_anchor). Distinct from frozen BRN M0.2 relations.schema.json; M0.2 remains compatible in v1.0.",
   "type": "object",
   "additionalProperties": false,
   "patternProperties": {

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.android-book-builder.invalid/production-bpkg/1.0.0-draft/id-aliases.schema.json",
   "title": "navigation/id-aliases.json (Draft 1.0.0)",
-  "description": "DRAFT / PROPOSED stable ID remapping table between package revisions.",
+  "description": "DRAFT / PROPOSED stable ID remapping table between package revisions. Validator MUST enforce from_revision < to_revision, old_id != new_id, and acyclic graph.",
   "type": "object",
   "additionalProperties": false,
   "patternProperties": {
@@ -17,6 +17,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
+        "patternProperties": { "^x_[a-z0-9_]+$": {} },
         "required": ["old_id", "new_id", "entity_kind", "reason", "from_revision", "to_revision"],
         "properties": {
           "old_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },

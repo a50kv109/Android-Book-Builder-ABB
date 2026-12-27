@@ -32,9 +32,24 @@
           "status"
         ],
         "properties": {
-          "formula_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+          "formula_id": {
+            "$ref": "common.defs.schema.json#/$defs/nodeId",
+            "description": "Internal stable formula ID (matches primary block node_id)."
+          },
           "node_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
-          "equation_number": { "type": ["string", "null"] },
+          "equation_number": {
+            "type": ["string", "null"],
+            "description": "Printed formula number from the book (e.g. \"(4.12)\"), distinct from internal formula_id."
+          },
+          "text_anchor_node_id": {
+            "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/nodeId" }, { "type": "null" }],
+            "description": "Optional link to primary place in normalized text (defaults to node_id)."
+          },
+          "mention_node_ids": {
+            "type": "array",
+            "items": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+            "description": "Repeated mentions in body text or end-of-book formula index referencing this same formula object (do not duplicate)."
+          },
           "display_mode": { "type": "string", "enum": ["block", "inline"] },
           "raw_text": { "type": ["string", "null"] },
           "math_format": {
@@ -48,6 +63,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
+              "patternProperties": { "^x_[a-z0-9_]+$": {} },
               "required": ["symbol", "meaning"],
               "properties": {
                 "symbol": { "type": "string", "minLength": 1 },

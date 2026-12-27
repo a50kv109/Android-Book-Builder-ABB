@@ -86,7 +86,16 @@
               }
             }
           },
-          "language": { "type": ["string", "null"] },
+          "language": {
+            "type": ["string", "null"],
+            "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$",
+            "description": "Optional BCP 47 override for this block (used as future multilingual extension hook)."
+          },
+          "writing_direction": {
+            "type": ["string", "null"],
+            "enum": ["ltr", "rtl", "ttb", null],
+            "description": "Optional writing direction override for mixed-script blocks."
+          },
           "anchors": {
             "type": "array",
             "items": { "$ref": "common.defs.schema.json#/$defs/anchor" }
@@ -98,12 +107,21 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["kind", "ref_id", "file", "available"],
+                "patternProperties": { "^x_[a-z0-9_]+$": {} },
+                "required": ["kind", "ref_id", "file", "entry_present", "parse_state"],
                 "properties": {
                   "kind": { "type": "string", "enum": ["table", "formula"] },
                   "ref_id": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
-                  "file": { "$ref": "common.defs.schema.json#/$defs/relativePath" },
-                  "available": { "type": "boolean" }
+                  "file": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/relativePath" }, { "type": "null" }] },
+                  "entry_present": { "type": "boolean" },
+                  "parse_state": { "type": "string", "enum": ["full", "partial", "crop_only", "unparsed", "absent"] }
+                },
+                "if": { "properties": { "entry_present": { "const": false } } },
+                "then": {
+                  "properties": {
+                    "file": { "type": "null" },
+                    "parse_state": { "const": "absent" }
+                  }
                 }
               },
               { "type": "null" }

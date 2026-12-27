@@ -80,7 +80,7 @@
             "enum": ["title_page_explicit", "source_pdf_page", "pdf_metadata", "external_catalog", "human_input", "rule_based", "llm_proposed"]
           },
           "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
-          "verification_status": { "$ref": "common.defs.schema.json#/$defs/verificationStatus" }
+        "verification_status": { "$ref": "common.defs.schema.json#/$defs/passportVerificationStatus" }
         }
       }
     },
@@ -89,6 +89,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
+        "patternProperties": { "^x_[a-z0-9_]+$": {} },
         "required": ["value", "topics", "source", "verification_status"],
         "properties": {
           "value": { "type": "string", "minLength": 1 },
@@ -99,7 +100,7 @@
             "enum": ["title_page_explicit", "bibliographic_index", "source_pdf_page", "pdf_metadata", "external_catalog", "human_input", "rule_based", "llm_proposed"]
           },
           "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
-          "verification_status": { "$ref": "common.defs.schema.json#/$defs/verificationStatus" }
+          "verification_status": { "$ref": "common.defs.schema.json#/$defs/passportVerificationStatus" }
         }
       }
     },
@@ -109,6 +110,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
+        "patternProperties": { "^x_[a-z0-9_]+$": {} },
         "required": ["scheme", "raw_value", "source", "verification_status"],
         "properties": {
           "scheme": { "type": "string", "enum": ["BBK", "UDK", "DDC", "LCC", "GRNTI", "OECD", "CUSTOM"] },
@@ -121,13 +123,16 @@
             "enum": ["source_pdf_page", "pdf_metadata", "external_catalog", "human_input", "rule_based", "llm_proposed"]
           },
           "source_page_index": { "type": ["integer", "null"], "minimum": 0 },
-          "verification_status": { "$ref": "common.defs.schema.json#/$defs/verificationStatus" }
-        }
+          "verification_status": { "$ref": "common.defs.schema.json#/$defs/passportVerificationStatus" }
+        },
+        "if": { "properties": { "scheme": { "const": "CUSTOM" } } },
+        "then": { "properties": { "custom_scheme_name": { "type": "string", "minLength": 1 } } }
       }
     },
     "reconstruction_passport": {
       "type": "object",
       "additionalProperties": false,
+      "patternProperties": { "^x_[a-z0-9_]+$": {} },
       "required": ["disclaimer", "primary_source_rule", "produced_at", "producer_name", "producer_version", "methods_summary"],
       "properties": {
         "disclaimer": { "type": "string", "minLength": 1 },

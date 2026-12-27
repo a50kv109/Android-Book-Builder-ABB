@@ -54,6 +54,7 @@
               "items": {
                 "type": "object",
                 "additionalProperties": false,
+                "patternProperties": { "^x_[a-z0-9_]+$": {} },
                 "required": ["text", "row_span", "col_span"],
                 "properties": {
                   "text": { "type": "string" },
@@ -78,6 +79,11 @@
           "continued_on_pages": {
             "type": "array",
             "items": { "type": "integer", "minimum": 0 }
+          },
+          "mention_node_ids": {
+            "type": "array",
+            "items": { "$ref": "common.defs.schema.json#/$defs/nodeId" },
+            "description": "Optional repeated mentions in text or end-of-book table list referencing this same table."
           },
           "asset_crop_path": { "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/relativePath" }, { "type": "null" }] },
           "anchors": {
