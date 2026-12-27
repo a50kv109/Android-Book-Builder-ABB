@@ -56,6 +56,7 @@
 | 14 | [`14_BOOK_CLASSIFICATION_AND_PROFILING.md`](./04_BOOK_CLASSIFICATION/14_BOOK_CLASSIFICATION_AND_PROFILING.md) | Система классификации и профилирования книжных изданий (тип, область, ББК/УДК) |
 | 15 | [`15_ARCHITECTURAL_CONTINUITY_AUDIT.md`](./08_GAPS_AND_PROPOSALS/15_ARCHITECTURAL_CONTINUITY_AUDIT.md) | Аудит преемственности (BOOK-NAV V5/V6/FR2, DRAWING-NAV, DN Classic) и новые `GAP-16..GAP-21` |
 | 16 | [`16_PRODUCTION_CONTRACT_VALIDATION.md`](./03_BOOKPACKAGE_CONTRACT/16_PRODUCTION_CONTRACT_VALIDATION.md) | Проверка производственного контракта `.bpkg` (10 групп, матрица ответственности BRN/ABB) |
+| 17 | [`17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md`](./03_BOOKPACKAGE_CONTRACT/17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md) | Проект нормативной спецификации `Production BookPackage` v1.0 (`DRAFT`, схемы в `schemas/production-bpkg-v1.0.0-draft/`) |
 | — | [`DECISIONS_LOG.md`](./10_DECISIONS/DECISIONS_LOG.md) | Журнал решений (раздельно: утверждённые решения владельца, ожидающие `OD-01..OD-07`, предложения) |
 
 ---
