@@ -82,7 +82,7 @@
 
 ### 3.7. `readiness-report.schema.json`
 - **Новое поле:**
-  - `reconstruction_state`: `{ "type": "string", "enum": ["complete", "partial_ocr_required", "ocr_required", "incomplete"] }` (`G0-02` / `Q2`) — включается в `required` или делается обязательным наряду с `production_readiness` (`"production" | "working"`).
+  - `reconstruction_state`: `{ "type": "string", "enum": ["complete", "partial_ocr_required", "ocr_required", "incomplete"] }` (`G0-02b` / `Q2`, вопрос `OPEN`; техническая схема отражения утверждённого владельцем принципа сохранения книги `G0-02` о неблокировании сборки из-за неполноты/дефектов).
 - **Добавление `patternProperties: { "^x_[a-z0-9_]+$": {} }`:** добавить в `metrics_groups`, `$defs.metricGroup` и элементы `consumer_warnings[]`.
 
 ---

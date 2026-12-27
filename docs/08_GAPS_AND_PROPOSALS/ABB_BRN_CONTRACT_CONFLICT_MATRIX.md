@@ -33,7 +33,7 @@
 - **Рекомендуемое решение:** **Вариант (А)** — чёткое разделение допуска контейнера и качества OCR.
 - **Последствия для BRN:** `productionExporter.ts` перестаёт перезаписывать `production_readiness` при `ocrCandidatePages > 0` и вычисляет `reconstruction_state`.
 - **Последствия для ABB:** простая приёмка (`"production"` vs `"working"`) + баннер о неполном OCR по `reconstruction_state` и `consumer_warnings[]`.
-- **Утверждение владельца:** **Да (`Gate 0`, `G0-02`)**.
+- **Утверждение владельца:** Принцип сохранения книги независимо от полноты и качества **УТВЕРЖДЁН ВЛАДЕЛЬЦЕМ (`Gate 0`, `G0-02`, 2026-12-27)** (`ABB-D07`); техническая схема полей (`production_readiness` vs `reconstruction_state`) остаётся открытой (**`OPEN`, `G0-02b` / `Q2`**).
 
 ### 3. `raw_text_hash` и `quote_hash` (`Q3` / `D-04` / `17_` §4.2)
 - **BRN:** реализует утверждённое решение `D-04` (`64-hex SHA-256` точных байтов UTF-8 без нормализации и обрезки; `quote_hash_policy: "sha256_exact_utf8_64hex"`). В `book-source` есть `normalized_text_sha256`, а `text_anchor` несёт `quote_hash` и `quote_hash_algorithm`.
