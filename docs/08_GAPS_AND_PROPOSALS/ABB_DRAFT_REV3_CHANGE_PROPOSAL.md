@@ -48,9 +48,9 @@
 
 ### 3.2. `package-meta.schema.json`
 - **Новые и удаляемые поля:**
-  - Добавить обязательное поле **`package_variant`**: `{ "type": "string", "enum": ["production_lite", "production_full"] }`.
-  - Удалить `brn_variant_compat` *(если на `Gate 0` выбран `G0-01` вариант А)*.
-  - В корне добавить ограничение совместимых пар `allOf` / `if-then`: `package_variant == "production_lite"` ⇒ `completeness_tier == "minimal"`; `package_variant == "production_full"` ⇒ `completeness_tier ∈ ["full", "extended"]`.
+  - Добавить обязательное поле **`package_variant`**: `{ "type": "string", "enum": ["production_lite", "production_full"] }` (утверждено владельцем в `G0-01` / `ABB-D06`).
+  - Удалить поле `brn_variant_compat` (утверждено в `G0-01`).
+  - В корне добавить ограничение совместимых пар `allOf` / `if-then` (`G0-01`): `package_variant == "production_lite"` ⇒ `completeness_tier == "minimal"`; `package_variant == "production_full"` ⇒ `completeness_tier ∈ ["full", "extended"]`.
   - Зарезервировать в `paths` опциональный ключ `"pqa_report"` *(только при утверждении `G0-12` / `PQA-OD-01`)*.
 - **Изменения `enum` / `required`:**
   - `required` дополнить `"package_variant"` (и `"paths"` как `RECOMMENDED` или обязательный — уточнить при сборке `MIN`).
@@ -61,7 +61,8 @@
 - **Новые поля на элементе `blocks[]`:**
   - `raw_text_hash`: `{ "oneOf": [{ "$ref": "common.defs.schema.json#/$defs/sha256" }, { "type": "null" }] }` (`D-04`; инвариант соответствия `raw_text` проверяется валидатором).
   - `caption`: `{ "type": ["string", "null"] }` (чтобы `figure` и объекты в `minimal` не теряли подпись).
-  - Опционально (при утверждении `G0-13` / `PQA-OD-02` в `v1.0` через `x_brn_*`): `continuity_break` и `ai_proposals` остаются под `x_brn_continuity_break` и `x_brn_ai_proposals`, **не** меняя жёсткие свойства `v1.0` (перенос в стандартные поля — `MINOR 1.1`).
+  - Поддержка аудита малых восстановлений (`G0-01` / `RECONSTRUCTED`): элементы `dehyphenation_edits[]` и структурные восстановления должны содержать `raw_slice` (или `raw_value`), `restored_value`, ссылку на координаты в PDF (`anchors[]` или `char_start/char_end` на слое с известным `bbox`), `basis` / причину восстановления.
+  - Категорический запрет на генерацию отсутствующих страниц/абзацев нейросетью (`G0-01`): пропуски и утраты оформляются честно через `StatusEnvelope` (`LOST`), `missing_page_gaps` и `continuity_break` (в `v1.0` под `x_brn_continuity_break`).
 - **Проверка `structure_ref`:** сохранить `entry_present` + `parse_state` + nullable `file` (уже исправлено в `rev. 2`).
 - **Добавление `patternProperties: { "^x_[a-z0-9_]+$": {} }`:** добавить внутрь `list_meta` и элементов `dehyphenation_edits[]` *(в корне, `blocks[]` и `structure_ref` уже есть)*.
 
@@ -96,7 +97,7 @@
 3. **`docs/03_BOOKPACKAGE_CONTRACT/19_BRN_PRODUCTION_PACKAGE_REQUIREMENTS.md`:**
    - Обновить статус базового ориентира с `e985fce` на синхронизированный `Stage 1` и отразить решения `Gate 0`.
 4. **`docs/05_ANDROID_APPLICATION/05_ANDROID_APP_SPEC.md` (стр. 51):**
-   - Привести строку `RECONSTRUCTED` в соответствие с решением `G0-14` (`PQA-OD-03`) — убрать неутверждённый «Синий», если оставлены 4 цвета `A2/A3` + `[↺]`.
+   - Привести отображение `RECONSTRUCTED` в соответствие с утверждённым решением владельца `G0-01` (`ABB-D06`): убрать неутверждённый «Синий» цвет шрифта, утвердить мягкое фоновое выделение маркером (светло-салатовый/лаймовый оттенок) с сохранением контраста и читаемости текста без конфликта с 4 статусными цветами `A2/A3`/`PQA`; зафиксировать поведение по тапу на маркер (всплывающее окно с вырезкой оригинального PDF, пояснением основания восстановления и кнопкой мгновенного перехода к месту в PDF).
 5. **Перенос согласованных consumer-спеков из `BRN/ABB_SANDBOX/doc_proposals/abb/` в `docs/03_BOOKPACKAGE_CONTRACT/`:**
    - `BRN_BPKG_CONSUMER_SPEC.md`, `BPKG_IMPORT_VALIDATION.md`, `BPKG_SCHEMA_VERSIONING.md` (с пометкой актуальной версии `Draft rev. 3`), а также обновление устаревших ссылок на BRN `e985fce` в `README.md`, `01_`, `09_`, `16_`.
 
