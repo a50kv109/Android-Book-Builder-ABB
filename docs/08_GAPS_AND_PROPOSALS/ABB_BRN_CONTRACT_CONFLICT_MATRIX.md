@@ -23,7 +23,7 @@
 - **Рекомендуемое решение:** **Вариант (А)** (совпадает с `BRN_ABB_CONTRACT_RECONCILIATION.md`).
 - **Последствия для BRN:** сохраняется существующая модель `SUPPORTED_PRODUCTION_COMBINATIONS`.
 - **Последствия для ABB:** `package-meta.schema.json` меняет `brn_variant_compat` на обязательный `package_variant` и проверяет валидность пары; UI/сборка ABB по-прежнему зависят от `completeness_tier` и `capabilities[]`.
-- **Утверждение владельца:** **УТВЕРЖДЕНО ВЛАДЕЛЬЦЕМ (`Gate 0`, `G0-01`, 2026-12-27)**: утверждён Вариант (А) в рамках фундаментального принципа сохранения оригинала и достоверности реконструкции (`ABB-D06`).
+- **Утверждение владельца:** **ОТКРЫТО (`Gate 0`, `G0-01b` / `Q1`)**: техническое решение об обязательности `package_variant` / `completeness_tier`, исключении `brn_variant_compat` и допустимых парах владельцем не принималось и ожидает отдельного рассмотрения.
 
 ### 2. `production_readiness` и `reconstruction_state` (`Q2`)
 - **BRN:** одно поле `production_readiness`: `"ready" | "working" | "ocr_required" | "incomplete"`; при наличии хотя бы одной отсканированной страницы выставляет `"ocr_required"`.

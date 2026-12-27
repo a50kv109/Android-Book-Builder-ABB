@@ -47,10 +47,10 @@
 - **Добавление `patternProperties: { "^x_[a-z0-9_]+$": {} }`:** уже есть на `*Anchor`, `autoCheck`, `humanVerification`, `statusEnvelope` *(проверить и сохранить везде без пробелов)*.
 
 ### 3.2. `package-meta.schema.json`
-- **Новые и удаляемые поля:**
-  - Добавить обязательное поле **`package_variant`**: `{ "type": "string", "enum": ["production_lite", "production_full"] }` (утверждено владельцем в `G0-01` / `ABB-D06`).
-  - Удалить поле `brn_variant_compat` (утверждено в `G0-01`).
-  - В корне добавить ограничение совместимых пар `allOf` / `if-then` (`G0-01`): `package_variant == "production_lite"` ⇒ `completeness_tier == "minimal"`; `package_variant == "production_full"` ⇒ `completeness_tier ∈ ["full", "extended"]`.
+- **Новые и удаляемые поля (при утверждении `G0-01b` / `Q1`, вопрос `OPEN`):**
+  - При утверждении варианта (А): добавить обязательное поле **`package_variant`**: `{ "type": "string", "enum": ["production_lite", "production_full"] }` и удалить `brn_variant_compat`.
+  - В корне добавить ограничение совместимых пар `allOf` / `if-then`: `package_variant == "production_lite"` ⇒ `completeness_tier == "minimal"`; `package_variant == "production_full"` ⇒ `completeness_tier ∈ ["full", "extended"]`.
+  - При утверждении варианта (Б): оставить только `completeness_tier`, а вариант BRN оставить в `brn_variant_compat` или исключить.
   - Зарезервировать в `paths` опциональный ключ `"pqa_report"` *(только при утверждении `G0-12` / `PQA-OD-01`)*.
 - **Изменения `enum` / `required`:**
   - `required` дополнить `"package_variant"` (и `"paths"` как `RECOMMENDED` или обязательный — уточнить при сборке `MIN`).

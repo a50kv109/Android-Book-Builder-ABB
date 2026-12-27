@@ -79,11 +79,10 @@
 
 ### 3.3. Матрица совместимости пар, версий и `capabilities[]`
 
-- **Допустимые пары (`package_variant × completeness_tier`) (утверждены `G0-01`):**
-  - `production_lite` ⇄ `minimal`;
-  - `production_full` ⇄ `full` или `extended`.
-  - Комбинации `production_lite + full/extended` в v1.0 отклоняются (`REJECT_CAPABILITY_MISMATCH` / `REJECT_SCHEMA_VIOLATION`).
-  - Поле `brn_variant_compat` упразднено: оба поля обязательны на верхнем уровне `package-meta.json`.
+- **Матрица пар (`package_variant × completeness_tier`) (проектное предложение, статус `G0-01b` / `Q1` — `OPEN`):**
+  - В предложении контракта рекомендуются пары: `production_lite` ⇄ `minimal`, `production_full` ⇄ `full` или `extended`.
+  - Комбинации `production_lite + full/extended` в проекте отклоняются (`REJECT_CAPABILITY_MISMATCH` / `REJECT_SCHEMA_VIOLATION`).
+  - Вопрос об обязательности полей `package_variant` и `completeness_tier`, исключении `brn_variant_compat` и допустимых сочетаниях остаётся открытым (`OPEN`) до отдельного решения владельца.
 - **Версии в пакете:**
   1. `package-meta.json → format_version`: версия единого контракта (`"1.0.0"`).
   2. `<file>.schema_version`: версия схемы отдельного производственного файла (в пределах того же `MAJOR`).
