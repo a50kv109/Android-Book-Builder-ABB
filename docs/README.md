@@ -54,6 +54,8 @@
 | 12 | [`12_ACCEPTANCE_CRITERIA.md`](./09_ROADMAP/12_ACCEPTANCE_CRITERIA.md) | Измеримые критерии приёмки станка ABB и генерируемых APK |
 | 13 | [`13_PRODUCTION_BOOKPACKAGE_REQUIRED_CONTENT.md`](./03_BOOKPACKAGE_CONTRACT/13_PRODUCTION_BOOKPACKAGE_REQUIRED_CONTENT.md) | Спецификация обязательного содержимого единого `.bpkg` (14 групп, 3 уровня комплектности) |
 | 14 | [`14_BOOK_CLASSIFICATION_AND_PROFILING.md`](./04_BOOK_CLASSIFICATION/14_BOOK_CLASSIFICATION_AND_PROFILING.md) | Система классификации и профилирования книжных изданий (тип, область, ББК/УДК) |
+| 15 | [`15_ARCHITECTURAL_CONTINUITY_AUDIT.md`](./08_GAPS_AND_PROPOSALS/15_ARCHITECTURAL_CONTINUITY_AUDIT.md) | Аудит преемственности (BOOK-NAV V5/V6/FR2, DRAWING-NAV, DN Classic) и новые `GAP-16..GAP-21` |
+| 16 | [`16_PRODUCTION_CONTRACT_VALIDATION.md`](./03_BOOKPACKAGE_CONTRACT/16_PRODUCTION_CONTRACT_VALIDATION.md) | Проверка производственного контракта `.bpkg` (10 групп, матрица ответственности BRN/ABB) |
 | — | [`DECISIONS_LOG.md`](./10_DECISIONS/DECISIONS_LOG.md) | Журнал решений (раздельно: утверждённые решения владельца, ожидающие `OD-01..OD-07`, предложения) |
 
 ---
