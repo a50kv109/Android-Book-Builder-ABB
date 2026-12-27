@@ -57,6 +57,7 @@
 | 15 | [`15_ARCHITECTURAL_CONTINUITY_AUDIT.md`](./08_GAPS_AND_PROPOSALS/15_ARCHITECTURAL_CONTINUITY_AUDIT.md) | Аудит преемственности (BOOK-NAV V5/V6/FR2, DRAWING-NAV, DN Classic) и новые `GAP-16..GAP-21` |
 | 16 | [`16_PRODUCTION_CONTRACT_VALIDATION.md`](./03_BOOKPACKAGE_CONTRACT/16_PRODUCTION_CONTRACT_VALIDATION.md) | Проверка производственного контракта `.bpkg` (10 групп, матрица ответственности BRN/ABB) |
 | 17 | [`17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md`](./03_BOOKPACKAGE_CONTRACT/17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md) | Проект нормативной спецификации `Production BookPackage` v1.0 (`DRAFT`, схемы в `schemas/production-bpkg-v1.0.0-draft/`) |
+| 18 | [`18_SPECIFICATION_CONSISTENCY_REVIEW.md`](./03_BOOKPACKAGE_CONTRACT/18_SPECIFICATION_CONSISTENCY_REVIEW.md) | Целевая проверка согласованности док. 17 и 13 схем, тесты `T1..T9`, `TC-01..TC-24`, многоязычность ABB |
 | — | [`DECISIONS_LOG.md`](./10_DECISIONS/DECISIONS_LOG.md) | Журнал решений (раздельно: утверждённые решения владельца, ожидающие `OD-01..OD-07`, предложения) |
 
 ---
