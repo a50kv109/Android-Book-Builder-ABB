@@ -1,8 +1,8 @@
 # ABB Agent Input Protocol — Протокол взаимодействия производителя и ABB
 
-> **Статус документа:** `PROPOSED — MACHINE AGENT PROTOCOL SPECIFICATION`  
+> **Статус документа:** `APPROVED PRINCIPLES (ABB-D09, 2026-12-28) / PROPOSED PROTOCOL DETAILS (цикл доработки и поля preflight-report.json — OPEN до ABB-0b)`  
 > **Дата:** 2026-12-28  
-> **Назначение:** определяет формализованный цикл передачи входного `.bpkg` в ABB программным агентом (BRN или иным сертифицированным генератором), правила приёмки, машиночитаемую диагностику отказов и протокол доработки (*remediation loop*) без изменения внешних JSON Schema `.bpkg`.  
+> **Назначение:** определяет формализованный цикл передачи входного `.bpkg` в ABB программным агентом (BRN или **любым иным** производителем стандартизированных книжных пакетов), правила приёмки, машиночитаемую диагностику отказов и протокол доработки (*remediation loop*) без изменения внешних JSON Schema `.bpkg`.  
 > **Связанные документы:** [`ABB_INPUT_PACKAGE_SPECIFICATION.md`](./ABB_INPUT_PACKAGE_SPECIFICATION.md), [`ABB_PREFLIGHT_VALIDATION_SPEC.md`](./ABB_PREFLIGHT_VALIDATION_SPEC.md), [`ABB_INPUT_DIAGNOSTIC_REPORT.md`](./ABB_INPUT_DIAGNOSTIC_REPORT.md), [`06_BUILD_PIPELINE_ARCHITECTURE.md`](./docs/06_BUILD_PIPELINE/06_BUILD_PIPELINE_ARCHITECTURE.md).
 
 ---
@@ -60,7 +60,7 @@
 
 ## 5. Машиночитаемые поля диагностического ответа (концептуальный контракт отчёта ABB)
 
-> **Примечание:** формат выходного отчёта самого валидатора ABB (`reports/preflight-report.json` / вывод CLI `abb verify-bpkg --json`) **не является** изменением входной схемы `.bpkg` и подлежит утверждению в рамках **`Input-Std-01`** и этапа `ABB-0b`.
+> **Примечание:** принцип понятного агенту диагностического отчёта утверждён (`ABB-D09`), однако конкретная JSON-схема выходного отчёта самого валидатора ABB (`reports/preflight-report.json` / вывод CLI `abb verify-bpkg --json`) **не является** изменением входной схемы `.bpkg` и остаётся открытой задачей **`Input-Std-01b`** до этапа `ABB-0b`.
 
 Каждая обнаруженная проблема в отчёте агента должна нести:
 - `category`: `"A_STRUCTURAL" | "B_COMPATIBILITY" | "C_USABILITY" | "D_QUALITY_COMPLETENESS"`;
