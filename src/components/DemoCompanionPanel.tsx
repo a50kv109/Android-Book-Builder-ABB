@@ -1,9 +1,15 @@
 import React from 'react';
-import { Play, RotateCcw } from 'lucide-react';
-import { ScreenId } from '../prototype/types';
+import { Monitor, Play, PlusCircle, RotateCcw, Smartphone } from 'lucide-react';
+import { LayoutMode, LayoutOverride, ScreenId } from '../prototype/types';
 
 interface DemoCompanionPanelProps {
   activeScreen: ScreenId;
+  bookOpenCount: number;
+  isWarningExpanded: boolean;
+  layoutOverride: LayoutOverride;
+  resolvedLayoutMode: LayoutMode;
+  onChangeLayoutOverride: (next: LayoutOverride) => void;
+  onSimulateNextBookOpen: () => void;
   onSelectScreen: (screen: ScreenId) => void;
   onRunScenarioSearch: () => void;
   onRunScenarioReconstruction: () => void;
@@ -22,6 +28,12 @@ const SCREEN_LIST: Array<{ id: ScreenId; num: string; title: string; subtitle: s
 
 export const DemoCompanionPanel: React.FC<DemoCompanionPanelProps> = ({
   activeScreen,
+  bookOpenCount,
+  isWarningExpanded,
+  layoutOverride,
+  resolvedLayoutMode,
+  onChangeLayoutOverride,
+  onSimulateNextBookOpen,
   onSelectScreen,
   onRunScenarioSearch,
   onRunScenarioReconstruction,
@@ -29,13 +41,13 @@ export const DemoCompanionPanel: React.FC<DemoCompanionPanelProps> = ({
 }) => {
   return (
     <aside className="space-y-4">
-      {/* Prototype Context Header */}
+      {/* Prototype Context + Adaptive Mode + Opening Policy Controls */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-teal-800">ABB Reader UI Concept</p>
+            <p className="text-xs font-medium text-teal-800">ABB Adaptive Reader 2.0</p>
             <h2 className="mt-1 text-lg font-semibold text-slate-900">
-              Визуальный прототип книги-приложения
+              Режим смартфона и проверки
             </h2>
           </div>
           <button
@@ -47,19 +59,67 @@ export const DemoCompanionPanel: React.FC<DemoCompanionPanelProps> = ({
             <span>Сброс</span>
           </button>
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-slate-600">
-          Одна книга — одно самостоятельное Android-приложение. Демонстрируется работа с
-          вымышленным учебником «Основы электротехники» (1962) без импорта реального BPKG и без
-          генерации производственного Android-кода.
-        </p>
+
+        {/* Adaptive Layout Override Switcher */}
+        <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-slate-700">Макет экрана</span>
+            <span className="text-[11px] text-slate-500">
+              Активен: <strong>{resolvedLayoutMode === 'smartphone' ? 'Смартфон' : 'Планшет'}</strong>
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Выбор макета">
+            {(
+              [
+                { id: 'auto', label: 'Авто' },
+                { id: 'smartphone', label: 'Смартфон', icon: Smartphone },
+                { id: 'tablet', label: 'Планшет', icon: Monitor },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onChangeLayoutOverride(opt.id)}
+                className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors ${
+                  layoutOverride === opt.id
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>{opt.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Opening Policy Tester (1..3 expanded -> 4+ collapsed bar) */}
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-slate-900">
+              Открытие книги № <span className="font-mono-num">{bookOpenCount}</span>
+            </span>
+            <span className="text-[11px] font-medium text-amber-900">
+              {isWarningExpanded ? 'Предупреждение раскрыто' : 'Компактная полоса'}
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+            1–3 открытия — предупреждение раскрыто автоматически; с 4-го сворачивается. Внутренние
+            переходы по книге счётчик не увеличивают.
+          </p>
+          <button
+            type="button"
+            onClick={onSimulateNextBookOpen}
+            className="mt-2 inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-950 hover:bg-amber-50"
+          >
+            <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Следующее открытие книги (+1)</span>
+          </button>
+        </div>
       </div>
 
-      {/* Key Scenarios (Part III) */}
+      {/* Key Scenarios */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <h3 className="text-sm font-semibold text-slate-900">Демонстрационные сценарии</h3>
-        <p className="mt-1 text-xs text-slate-600">
-          Быстрый запуск основных пользовательских переходов для проверки концепта.
-        </p>
         <div className="mt-3 space-y-2.5">
           <button
             type="button"
@@ -72,8 +132,7 @@ export const DemoCompanionPanel: React.FC<DemoCompanionPanelProps> = ({
                 Сценарий 1: Поиск по теме → Текст → Оригинал PDF
               </div>
               <div className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                Откроет поиск по запросу «Кирхгоф» с результатами из оглавления, заголовков и
-                основного текста для перехода к разделу и PDF.
+                Поиск по запросу «Кирхгоф» с переходом к разделу и скану PDF.
               </div>
             </div>
           </button>
@@ -89,8 +148,7 @@ export const DemoCompanionPanel: React.FC<DemoCompanionPanelProps> = ({
                 Сценарий 2: Проверка восстановленного фрагмента (G0-01)
               </div>
               <div className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                Откроет стр. 14 и карточку обоснования восстановления индекса «R₂» с вырезкой скана
-                и переходом к оригиналу.
+                Стр. 14, объяснение индекса «R₂» и вырезка оригинального скана.
               </div>
             </div>
           </button>
@@ -100,7 +158,7 @@ export const DemoCompanionPanel: React.FC<DemoCompanionPanelProps> = ({
       {/* Direct 7-Screen Selector */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <h3 className="mb-3 text-sm font-semibold text-slate-900">7 экранов концепта</h3>
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="grid grid-cols-1 gap-1.5">
           {SCREEN_LIST.map((scr) => {
             const active = activeScreen === scr.id;
             return (
@@ -108,7 +166,7 @@ export const DemoCompanionPanel: React.FC<DemoCompanionPanelProps> = ({
                 key={scr.id}
                 type="button"
                 onClick={() => onSelectScreen(scr.id)}
-                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
+                className={`flex min-h-[42px] items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
                   active
                     ? 'border-teal-800 bg-teal-800 text-white'
                     : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
@@ -126,16 +184,6 @@ export const DemoCompanionPanel: React.FC<DemoCompanionPanelProps> = ({
             );
           })}
         </div>
-      </div>
-
-      {/* Honest Boundaries Note */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600">
-        <p className="font-semibold text-slate-800">Границы прототипа</p>
-        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px]">
-          <li>Данные книги демонстрационные; импорт реальных `.bpkg` и сборка APK не выполняются.</li>
-          <li>Поиск v1 охватывает карточку, оглавление, заголовки и текст; формулы, таблицы и семантический поиск обозначены как будущие расширения.</li>
-          <li>Оценка 74% (≤ 80% по решению G0-03) показана с обязательным согласием заказчика и честным указанием некалиброванности метода.</li>
-        </ul>
       </div>
     </aside>
   );

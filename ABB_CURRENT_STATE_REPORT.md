@@ -33,12 +33,13 @@
 | **`docs/02_ARCHITECTURE/`** | `02_MACHINE_ARCHITECTURE.md`, `04_INTERNAL_BOOK_MODEL.md`, `07_TECH_STACK_COMPARISON.md`, `08_TEMPLATE_AND_MULTI_APP_MODEL.md` | `DRAFT / PROPOSED` |
 | **`docs/03_BOOKPACKAGE_CONTRACT/`** | `03_INPUT_CONTRACT_BPKG.md`, `13_PRODUCTION_BOOKPACKAGE_REQUIRED_CONTENT.md`, `16_PRODUCTION_CONTRACT_VALIDATION.md`, `17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md` (`DRAFT rev. 2`), `18_SPECIFICATION_CONSISTENCY_REVIEW.md`, `19_BRN_PRODUCTION_PACKAGE_REQUIREMENTS.md` | `DRAFT / PROPOSED` (содержит неснятые дефекты `rev. 2`) |
 | **`docs/04_BOOK_CLASSIFICATION/`** | `14_BOOK_CLASSIFICATION_AND_PROFILING.md` | `PROPOSED` (концепция 3 уровней классификации `ABB-D04` утверждена, формат полей — проект) |
-| **`docs/05_ANDROID_APPLICATION/`** | `05_ANDROID_APP_SPEC.md` | `DRAFT` *(содержит нерешённый конфликт стр. 51 по цвету `RECONSTRUCTED`)* |
+| **`docs/05_ANDROID_APPLICATION/`** | `05_ANDROID_APP_SPEC.md`, `ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md` (`PROPOSED`) | `05_` `DRAFT` *(содержит нерешённый конфликт стр. 51)*; дизайн-система адаптивного ридера `PROPOSED` |
 | **`docs/06_BUILD_PIPELINE/`** | `06_BUILD_PIPELINE_ARCHITECTURE.md` | `DRAFT` |
 | **`docs/07_COMPATIBILITY/`** | `09_BRN_TO_ABB_COMPATIBILITY_MATRIX.md` | `HISTORICAL (e985fce)` — устарела относительно Stage 1 BRN |
 | **`docs/08_GAPS_AND_PROPOSALS/`** | `10_BRN_GAPS_AND_PROPOSALS.md`, `15_ARCHITECTURAL_CONTINUITY_AUDIT.md`, `ABB_GATE_0_OWNER_DECISIONS.md`, `ABB_BRN_CONTRACT_CONFLICT_MATRIX.md`, `ABB_DRAFT_REV3_CHANGE_PROPOSAL.md`, `ABB_MIN_PRODUCTION_CONTRACT_PROPOSAL.md`, зеркала `ABB_G0_03_*` и `GOOGLE_AI_STUDIO_*` | Смесь утверждённых принципов (`G0-01`, `G0-02`) и открытых предложений (`Gate 0`, `G0-03`, `BNE`) |
 | **`docs/09_ROADMAP/`** | `11_IMPLEMENTATION_ROADMAP.md`, `12_ACCEPTANCE_CRITERIA.md` | `DRAFT` |
-| **`docs/10_DECISIONS/`** | `README.md`, `DECISIONS_LOG.md` | `APPROVED (ABB-D01..D07, A1–A9) + OPEN (OD-01..OD-07) + PROPOSED` |
+| **`docs/10_DECISIONS/`** | `README.md`, `DECISIONS_LOG.md` | `APPROVED (ABB-D01..D08, A1–A9) + OPEN (OD-01..OD-07) + PROPOSED` |
+| **`Входной стандарт (Корень /)`** | `ABB_INPUT_PACKAGE_SPECIFICATION.md`, `ABB_HUMAN_PREPARATION_GUIDE.md`, `ABB_AGENT_INPUT_PROTOCOL.md`, `ABB_PREFLIGHT_VALIDATION_SPEC.md`, `ABB_INPUT_DIAGNOSTIC_REPORT.md` | `PROPOSED` (не изменяет внешние JSON Schema `.bpkg` до `Gate 0`) |
 | **`diagrams/`** | `README.md` | `EMPTY / RESERVED` — диаграмм нет |
 | **`research/`** | `README.md`, `BRN_AUDIT_e985fce.md` | `HISTORICAL` — снимок аудита до Stage 1 BRN |
 
@@ -58,7 +59,7 @@
 
 | Файл / каталог | Фактическое содержимое | Отношение к ABB |
 | :--- | :--- | :---: |
-| `src/App.tsx`, `src/prototype/*`, `src/components/*` | Интерактивный веб-прототип **`ABB Reader UI Concept`** (7 экранов Material 3, вымышленная книга «Основы электротехники», локальный поиск v1, unit-тесты `bookSearch.test.ts`) | **Визуальный концепт интерфейса читалки** *(не является производственным кодом ABB или импортом `.bpkg`)* |
+| `src/App.tsx`, `src/prototype/*`, `src/components/*` | Интерактивный адаптивный веб-прототип **`ABB Reader UI Concept 2.0`** (Смартфон + Средний + Планшет со split `Текст + PDF рядом`, обложка PDF со свечением и fallback, политика 3 открытий предупреждения в `localStorage`, локальный поиск v1, unit-тесты `bookSearch.test.ts`, `openingPolicy.test.ts`, `adaptiveLayout.test.ts`) | **Визуальный концепт интерфейса читалки** *(не является производственным кодом ABB или импортом `.bpkg`)* |
 | `src/main.tsx`, `src/index.css` | Подключение React 19, Tailwind CSS v4 и шрифтовых токенов прототипа | **Оболочка концепта интерфейса** |
 | `package.json` | Зависимости веб-прототипа (`react`, `vite`, `@google/genai`, `express`, `lucide-react`) | **Не относится к производственному станку** — нет `ajv` или ZIP-сборщика `.bpkg` |
 | `metadata.json`, `index.html`, `vite.config.ts`, `tsconfig.json`, `.env.example` | Конфигурация SPA для запуска `ABB Reader UI Concept` | **Оболочка концепта интерфейса** |
@@ -66,7 +67,7 @@
 **Фактический итог по производственному коду ABB:**
 - Kotlin / Jetpack Compose / Gradle / Android-проект: **0 файлов (0 строк)**.
 - Валидатор `verify-bpkg`, CLI-конвейер сборки APK, трансформатор `Book IR`, `BNE`, `Book Search Core`, `Room` БД: **0 файлов (0 строк)**.
-- Производственные тесты ABB (JUnit, Robolectric, валидация `.bpkg`-фикстур): **0 тестов**. *(В `src/prototype/bookSearch.test.ts` имеются только unit-тесты логики демонстрационного поиска концепта.)*
+- Производственные тесты ABB (JUnit, Robolectric, валидация `.bpkg`-фикстур): **0 тестов**. *(В `src/prototype/*.test.ts` имеются только unit-тесты логики демонстрационного концепта.)*
 
 ---
 
@@ -74,8 +75,8 @@
 
 | Проверка | Команда | Результат | Что реально доказывает |
 | :--- | :--- | :---: | :--- |
-| TypeScript & Vite build | `npm run lint` (`tsc --noEmit`), `npm run build` | **PASS** | Проверяет компиляцию веб-прототипа `ABB Reader UI Concept` |
-| Unit-тесты поиска концепта | `npx --yes tsx --test src/prototype/bookSearch.test.ts` | **PASS** | Подтверждает поиск v1 в демо-данных (карточка, оглавление, главы, заголовки, текст; без формул/таблиц) |
+| TypeScript & Vite build | `npm run lint` (`tsc --noEmit`), `npm run build` | **PASS** | Проверяет компиляцию веб-прототипа `ABB Reader UI Concept 2.0` |
+| Unit-тесты логики концепта | `npx --yes tsx --test src/prototype/bookSearch.test.ts src/prototype/openingPolicy.test.ts src/prototype/adaptiveLayout.test.ts` | **PASS (12/12)** | Подтверждает поиск v1, политику 3 открытий предупреждения и расчёт режимов `Compact/Intermediate/Tablet` |
 | JSON syntax check | `python3 json.load` по `schemas/production-bpkg-v1.0.0-draft/*.schema.json` | **PASS (13/13)** | Подтверждает только отсутствие синтаксических ошибок JSON, **не** совместимость с BRN |
 | Приёмка `.bpkg` / Android build | Отсутствуют | **НЕ РЕАЛИЗОВАНО** | Нет инструментов, фикстур и Android-сборки |
 
@@ -85,8 +86,8 @@
 
 ### Реально существует в репозитории
 1. Зафиксированные решения владельца: `ABB-D01..D05`, **`ABB-D06` (`G0-01`)**, **`ABB-D07` (`G0-02`)**, **`ABB-D08` (`G0-03` — допуск >80% / ≤80% по явному согласию человека или агента)** и унаследованные инварианты BRN `A1–A9`, `D-04..D06`.
-2. Интерактивный веб-прототип интерфейса **`ABB Reader UI Concept`** в `src/` (визуальная демонстрация 7 экранов и сценариев на вымышленном учебнике «Основы электротехники»; **не** является производственным Android-кодом или импортом `.bpkg`).
-3. Полный корпус архитектурных спецификаций (`01_..19_`), реестры пробелов (`GAP-01..GAP-21`), матрица конфликтов с BRN, предложения по `Draft rev. 3`, методике к `G0-03`, `Book Search Core v1.0` и исследование применимости Google AI Studio Android Builder.
+2. Интерактивный адаптивный веб-прототип интерфейса **`ABB Reader UI Concept 2.0`** в `src/` (визуальная демонстрация 7 экранов, режимов Смартфон/Планшет и политики 3 открытий на вымышленном учебнике «Основы электротехники»; **не** является производственным Android-кодом или импортом `.bpkg`).
+3. Полный корпус архитектурных спецификаций (`01_..19_`), Входной стандарт полуфабриката (`PROPOSED`, 5 документов), дизайн-система `ABB Adaptive Reader Design System` (`PROPOSED`), реестры пробелов (`GAP-01..GAP-21`), матрица конфликтов с BRN, предложения по `Draft rev. 3`, методике к `G0-03`, `Book Search Core v1.0` и исследование применимости Google AI Studio Android Builder.
 4. 13 черновых JSON Schema Draft 2020-12 (`schemas/production-bpkg-v1.0.0-draft/`).
 
 ### Существует ТОЛЬКО на бумаге (не реализовано)

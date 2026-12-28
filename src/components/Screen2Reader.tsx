@@ -32,6 +32,7 @@ interface Screen2ReaderProps {
   onNavigate: (screen: ScreenId) => void;
   initialActiveReconstruction?: ReconstructionInfo | null;
   onClearInitialReconstruction?: () => void;
+  isSplitPane?: boolean;
 }
 
 export const Screen2Reader: React.FC<Screen2ReaderProps> = ({
@@ -49,6 +50,7 @@ export const Screen2Reader: React.FC<Screen2ReaderProps> = ({
   onNavigate,
   initialActiveReconstruction,
   onClearInitialReconstruction,
+  isSplitPane = false,
 }) => {
   const [selectedReconstruction, setSelectedReconstruction] = useState<ReconstructionInfo | null>(
     initialActiveReconstruction ?? null
@@ -83,7 +85,7 @@ export const Screen2Reader: React.FC<Screen2ReaderProps> = ({
       : 'text-slate-500';
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-6 pt-3">
+    <div className={isSplitPane ? 'flex flex-col gap-3 px-4 pb-6 pt-3' : 'mx-auto flex max-w-3xl flex-col gap-3 px-4 pb-6 pt-3'}>
       {/* Reader Controls Row (Font Size, Theme, Bookmark, PDF) */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2">
         <div className="flex items-center gap-1" role="group" aria-label="Размер шрифта">
@@ -346,15 +348,15 @@ export const Screen2Reader: React.FC<Screen2ReaderProps> = ({
         </button>
       </div>
 
-      {/* Reconstruction Bottom Sheet Modal (G0-01) */}
+      {/* Reconstruction Bottom Sheet / Dialog Modal (G0-01) */}
       {selectedReconstruction && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 lg:absolute lg:inset-0 lg:p-3"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="rec-modal-title"
         >
-          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-xl lg:rounded-3xl">
+          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 sm:hidden" aria-hidden="true" />
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2">

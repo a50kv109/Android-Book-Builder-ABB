@@ -152,6 +152,14 @@ export interface BookQualitySummary {
   semanticWarning: string;
 }
 
+export interface CoverArchivalInfo {
+  hasOriginalPdfCover: boolean;
+  aspectRatioLabel: string;
+  sourcePdfPage: number;
+  styleVariant: 'archival_cloth_teal';
+  fallbackSubtitle: string;
+}
+
 export interface BookPassport {
   title: string;
   subtitle: string;
@@ -167,6 +175,7 @@ export interface BookPassport {
   demoDisclaimer: string;
   sourcePdfName: string;
   sourcePdfHashShort: string;
+  cover: CoverArchivalInfo;
 }
 
 export interface DemoBook {
@@ -176,3 +185,14 @@ export interface DemoBook {
   toc: TocEntry[];
   pages: BookPage[];
 }
+
+export type LayoutMode = 'smartphone' | 'intermediate' | 'tablet';
+export type LayoutOverride = 'auto' | 'smartphone' | 'tablet';
+export type TabletSideTab = 'toc' | 'search' | 'bookmarks';
+
+export interface BookOpeningState {
+  bookOpenCount: number;
+  warningManualExpanded: boolean | null;
+  materialStateSignature: string;
+}
+

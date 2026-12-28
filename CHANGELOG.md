@@ -5,6 +5,26 @@
 
 ---
 
+## [0.3.2-arch] — 2026-12-28 — `ABB Reader UI Concept 2.0` (Адаптивная дизайн-система) и Входной стандарт ABB (`PROPOSED`)
+
+### Добавлено
+- **Адаптивный прототип `ABB Reader UI Concept 2.0` (`src/`):**
+  - Общий компонент обложки `BookCoverArtwork.tsx` с сохранением пропорций оригинала `source.pdf`, деликатным свечением и нейтральным архивным макетом при отсутствии обложки.
+  - Общий компонент `CompletenessNoticeBanner.tsx` и чистый модуль `openingPolicy.ts` (`openingPolicy.test.ts`): первые 3 открытия книги предупреждение раскрыто по умолчанию, с 4-го автоматически сворачивается в компактную цветную горизонтальную полосу с ручным раскрытием и повторным появлением при изменении состояния материала; внутренние переходы по книге счётчик не увеличивают.
+  - Единая адаптивная раскладка (`adaptiveLayout.ts`, `adaptiveLayout.test.ts`): **Смартфон** (`< 640px`), **Средний экран** (`640–1023px`, выдвижная панель) и **Планшет** (`>= 1024px`, сворачиваемая боковая панель `Оглавление / Поиск / Закладки` + одновременный режим `Текст + PDF рядом`), с переключателем предпросмотра (`Авто / Смартфон / Планшет`).
+- **Архитектура дизайн-системы:** [`docs/05_ANDROID_APPLICATION/ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md`](./docs/05_ANDROID_APPLICATION/ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md) (`PROPOSED`).
+- **Входной стандарт ABB (`PROPOSED`, 5 документов):** `ABB_INPUT_PACKAGE_SPECIFICATION.md`, `ABB_HUMAN_PREPARATION_GUIDE.md`, `ABB_AGENT_INPUT_PROTOCOL.md`, `ABB_PREFLIGHT_VALIDATION_SPEC.md`, `ABB_INPUT_DIAGNOSTIC_REPORT.md` (с разделением категорий `A/B/C/D`, 4 исходов приёмки и явным сохранением открытых пунктов `Gate 0`).
+
+### Изменено
+- **`ABB_OPEN_QUESTIONS.md`** — добавлены новые открытые вопросы `Input-Std-01` и `UI-Adaptive-01` (`PROPOSED`).
+- **`ABB_CURRENT_STATE_REPORT.md`**, **`ABB_DOCUMENTATION_AUDIT.md`**, **`docs/README.md`**, **`README.md`** — синхронизированы с адаптивным прототипом `2.0`, дизайн-системой и Входным стандартом.
+
+### Не изменялось
+- Схемы `schemas/production-bpkg-v1.0.0-draft/*.json`, контракты `17_`, `18_`, `19_`, `05_`, утверждённые решения `ABB-D06..D08` **не изменялись**.
+- Производственный код Android-приложения (Kotlin/Compose) и сборочного конвейера `.bpkg` **не создавался**.
+
+---
+
 ## [0.3.1-arch] — 2026-12-28 — Утверждение `G0-03` (`ABB-D08`), 4 уточнения и визуальный прототип `ABB Reader UI Concept`
 
 ### Добавлено

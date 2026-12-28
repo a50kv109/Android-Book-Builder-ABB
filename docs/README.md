@@ -45,6 +45,7 @@
 | 03 | [`03_INPUT_CONTRACT_BPKG.md`](./03_BOOKPACKAGE_CONTRACT/03_INPUT_CONTRACT_BPKG.md) | Входной контракт `.bpkg` (3 категории требований, профили и ограничения) |
 | 04 | [`04_INTERNAL_BOOK_MODEL.md`](./02_ARCHITECTURE/04_INTERNAL_BOOK_MODEL.md) | Внутренняя модель цифровой книги (IR) и изоляция пользовательских данных |
 | 05 | [`05_ANDROID_APP_SPEC.md`](./05_ANDROID_APPLICATION/05_ANDROID_APP_SPEC.md) | Функциональная спецификация Android-приложения, автономность и анализ ИИ |
+| 05a | [`ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md`](./05_ANDROID_APPLICATION/ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md) | **`PROPOSED`** Адаптивная дизайн-система `Concept 2.0` (`Compact/Medium/Expanded`, правило 3 открытий) |
 | 06 | [`06_BUILD_PIPELINE_ARCHITECTURE.md`](./06_BUILD_PIPELINE/06_BUILD_PIPELINE_ARCHITECTURE.md) | Архитектура производственного конвейера ABB (9 стадий), ошибки, отчёты |
 | 07 | [`07_TECH_STACK_COMPARISON.md`](./02_ARCHITECTURE/07_TECH_STACK_COMPARISON.md) | Сравнение технологий (Kotlin+Compose, Flutter, RN/WebView) и обоснование |
 | 08 | [`08_TEMPLATE_AND_MULTI_APP_MODEL.md`](./02_ARCHITECTURE/08_TEMPLATE_AND_MULTI_APP_MODEL.md) | Модель шаблонов, массовой сборки, версионирования и воспроизводимости |

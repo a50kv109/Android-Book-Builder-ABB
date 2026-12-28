@@ -9,6 +9,8 @@ interface Screen5PdfViewerProps {
   sourcePdfName: string;
   onSelectPdfPage: (nextPdfPage: number) => void;
   onReturnToDigital: (printedPage: number) => void;
+  isSplitPane?: boolean;
+  onCloseSplitPane?: () => void;
 }
 
 export const Screen5PdfViewer: React.FC<Screen5PdfViewerProps> = ({
@@ -18,6 +20,8 @@ export const Screen5PdfViewer: React.FC<Screen5PdfViewerProps> = ({
   sourcePdfName,
   onSelectPdfPage,
   onReturnToDigital,
+  isSplitPane = false,
+  onCloseSplitPane,
 }) => {
   const [zoomPct, setZoomPct] = useState<number>(100);
 
@@ -26,8 +30,10 @@ export const Screen5PdfViewer: React.FC<Screen5PdfViewerProps> = ({
   const prevPdf = currentIdx > 0 ? pages[currentIdx - 1] : null;
   const nextPdf = currentIdx >= 0 && currentIdx < pages.length - 1 ? pages[currentIdx + 1] : null;
 
+  const basePaperWidth = isSplitPane ? 320 : 360;
+
   return (
-    <div className="space-y-3 px-4 pb-6 pt-3">
+    <div className={isSplitPane ? 'space-y-3 px-4 pb-6 pt-3' : 'mx-auto max-w-3xl space-y-3 px-4 pb-6 pt-3'}>
       {/* PDF Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2">
         <div className="flex items-center gap-1">
@@ -62,18 +68,28 @@ export const Screen5PdfViewer: React.FC<Screen5PdfViewerProps> = ({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onReturnToDigital(matchedPage.printedPage)}
-          className="flex min-h-[40px] items-center gap-1.5 rounded-lg bg-teal-800 px-3 text-xs font-medium text-white hover:bg-teal-900"
-        >
-          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="whitespace-nowrap">К цифровому тексту</span>
-        </button>
+        {isSplitPane && onCloseSplitPane ? (
+          <button
+            type="button"
+            onClick={onCloseSplitPane}
+            className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <span>Скрыть PDF</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onReturnToDigital(matchedPage.printedPage)}
+            className="flex min-h-[40px] items-center gap-1.5 rounded-lg bg-teal-800 px-3 text-xs font-medium text-white hover:bg-teal-900"
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="whitespace-nowrap">К цифровому тексту</span>
+          </button>
+        )}
       </div>
 
       {/* Immutable Source Info */}
-      <div className="flex items-center justify-between px-1 text-[11px] text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-600">
         <span>Неизменяемый первоисточник: {sourcePdfName}</span>
         <span className="font-mono-num font-semibold text-slate-900">
           PDF с. {matchedPage.pdfPage} (книга стр. {matchedPage.printedPage})
@@ -91,8 +107,8 @@ export const Screen5PdfViewer: React.FC<Screen5PdfViewerProps> = ({
         <div
           className="pdf-paper-surface relative mx-auto origin-top rounded-sm border border-stone-300 p-5 shadow-sm transition-transform duration-150"
           style={{
-            width: `${Math.round((340 * zoomPct) / 100)}px`,
-            minHeight: `${Math.round((470 * zoomPct) / 100)}px`,
+            width: `${Math.round((basePaperWidth * zoomPct) / 100)}px`,
+            minHeight: `${Math.round((460 * zoomPct) / 100)}px`,
           }}
           aria-label={`Скан страницы ${matchedPage.pdfPage} оригинального PDF`}
         >

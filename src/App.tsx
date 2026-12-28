@@ -3,26 +3,42 @@ import {
   ArrowLeft,
   BookMarked,
   BookOpen,
+  Columns2,
   FileText,
   Home,
   ListTree,
+  Monitor,
+  PanelLeft,
   Play,
+  PlusCircle,
   RotateCcw,
   Search,
   ShieldAlert,
+  Smartphone,
   X,
 } from 'lucide-react';
 import { DEMO_BOOK, INITIAL_BOOKMARKS, INITIAL_HISTORY } from './prototype/bookData';
 import {
   BboxRect,
+  BookOpeningState,
   BookmarkEntry,
   BookPage,
+  LayoutOverride,
   ReaderTheme,
   ReadingHistoryEntry,
   ReconstructionInfo,
   ScreenId,
   SearchMatchSource,
+  TabletSideTab,
 } from './prototype/types';
+import {
+  applyBookOpen,
+  computeMaterialStateSignature,
+  createInitialOpeningState,
+  resolveWarningExpanded,
+  setWarningManualExpanded,
+} from './prototype/openingPolicy';
+import { getLayoutCapabilities, resolveLayoutMode } from './prototype/adaptiveLayout';
 import { Screen1BookCard } from './components/Screen1BookCard';
 import { Screen2Reader } from './components/Screen2Reader';
 import { Screen3Toc } from './components/Screen3Toc';
@@ -32,7 +48,8 @@ import { Screen6Bookmarks } from './components/Screen6Bookmarks';
 import { Screen7BookStatus } from './components/Screen7BookStatus';
 import { DemoCompanionPanel } from './components/DemoCompanionPanel';
 
-const STORAGE_KEY = 'abb-reader-concept-v1';
+const STORAGE_KEY = 'abb-reader-concept-v2';
+const MATERIAL_SIGNATURE = computeMaterialStateSignature(DEMO_BOOK.quality);
 
 interface PersistedReaderState {
   activeScreen: ScreenId;
@@ -48,6 +65,11 @@ interface PersistedReaderState {
     sectionTitle: string;
     updatedAt: string;
   };
+  openingState: BookOpeningState;
+  layoutOverride: LayoutOverride;
+  tabletSideTab: TabletSideTab;
+  tabletSidebarOpen: boolean;
+  tabletSplitPdf: boolean;
 }
 
 const DEFAULT_LAST_POSITION = {
@@ -65,35 +87,74 @@ function formatNowRu(): string {
   )}:${pad(now.getMinutes())}`;
 }
 
-function loadInitialState(): PersistedReaderState {
+/**
+ * Guarantees a single book-opening increment per JS document launch (immune to React 19 StrictMode
+ * double-invocations) and NEVER increments on intra-book screen transitions.
+ */
+let hasBootedDocumentSession = false;
+let cachedBootSessionState: PersistedReaderState | null = null;
+
+function loadInitialStateAndBootSession(): PersistedReaderState {
+  if (hasBootedDocumentSession && cachedBootSessionState) {
+    return cachedBootSessionState;
+  }
+
+  let baseState: PersistedReaderState = {
+    activeScreen: 'card',
+    currentPrintedPage: 14,
+    currentPdfPage: 16,
+    fontSizePx: 16,
+    readerTheme: 'light',
+    bookmarks: INITIAL_BOOKMARKS,
+    history: INITIAL_HISTORY,
+    lastPosition: DEFAULT_LAST_POSITION,
+    openingState: createInitialOpeningState(MATERIAL_SIGNATURE),
+    layoutOverride: 'auto',
+    tabletSideTab: 'toc',
+    tabletSidebarOpen: true,
+    tabletSplitPdf: false,
+  };
+
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      throw new Error('empty');
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedReaderState>;
+      baseState = {
+        activeScreen: parsed.activeScreen ?? 'card',
+        currentPrintedPage: parsed.currentPrintedPage ?? 14,
+        currentPdfPage: parsed.currentPdfPage ?? 16,
+        fontSizePx: parsed.fontSizePx ?? 16,
+        readerTheme: parsed.readerTheme ?? 'light',
+        bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : INITIAL_BOOKMARKS,
+        history: Array.isArray(parsed.history) ? parsed.history : INITIAL_HISTORY,
+        lastPosition: parsed.lastPosition ?? DEFAULT_LAST_POSITION,
+        openingState: parsed.openingState ?? createInitialOpeningState(MATERIAL_SIGNATURE),
+        layoutOverride: parsed.layoutOverride ?? 'auto',
+        tabletSideTab: parsed.tabletSideTab ?? 'toc',
+        tabletSidebarOpen: parsed.tabletSidebarOpen ?? true,
+        tabletSplitPdf: parsed.tabletSplitPdf ?? false,
+      };
     }
-    const parsed = JSON.parse(raw) as Partial<PersistedReaderState>;
-    return {
-      activeScreen: parsed.activeScreen ?? 'card',
-      currentPrintedPage: parsed.currentPrintedPage ?? 14,
-      currentPdfPage: parsed.currentPdfPage ?? 16,
-      fontSizePx: parsed.fontSizePx ?? 16,
-      readerTheme: parsed.readerTheme ?? 'light',
-      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : INITIAL_BOOKMARKS,
-      history: Array.isArray(parsed.history) ? parsed.history : INITIAL_HISTORY,
-      lastPosition: parsed.lastPosition ?? DEFAULT_LAST_POSITION,
-    };
   } catch {
-    return {
-      activeScreen: 'card',
-      currentPrintedPage: 14,
-      currentPdfPage: 16,
-      fontSizePx: 16,
-      readerTheme: 'light',
-      bookmarks: INITIAL_BOOKMARKS,
-      history: INITIAL_HISTORY,
-      lastPosition: DEFAULT_LAST_POSITION,
-    };
+    // Fallback to clean initial state if storage is unavailable
   }
+
+  const bootedOpeningState = applyBookOpen(baseState.openingState, MATERIAL_SIGNATURE);
+  const resolved: PersistedReaderState = {
+    ...baseState,
+    openingState: bootedOpeningState,
+  };
+
+  hasBootedDocumentSession = true;
+  cachedBootSessionState = resolved;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(resolved));
+  } catch {
+    // Ignore storage quota restrictions
+  }
+
+  return resolved;
 }
 
 const SCREEN_TITLES: Record<ScreenId, string> = {
@@ -107,7 +168,11 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
 };
 
 export default function App() {
-  const initial = useMemo(() => loadInitialState(), []);
+  const initial = useMemo(() => loadInitialStateAndBootSession(), []);
+
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280
+  );
 
   const [activeScreen, setActiveScreen] = useState<ScreenId>(initial.activeScreen);
   const [screenHistory, setScreenHistory] = useState<ScreenId[]>([]);
@@ -120,12 +185,28 @@ export default function App() {
   const [history, setHistory] = useState<ReadingHistoryEntry[]>(initial.history);
   const [lastPosition, setLastPosition] = useState(initial.lastPosition);
 
+  const [openingState, setOpeningState] = useState<BookOpeningState>(initial.openingState);
+  const [layoutOverride, setLayoutOverride] = useState<LayoutOverride>(initial.layoutOverride);
+  const [tabletSideTab, setTabletSideTab] = useState<TabletSideTab>(initial.tabletSideTab);
+  const [tabletSidebarOpen, setTabletSidebarOpen] = useState<boolean>(initial.tabletSidebarOpen);
+  const [tabletSplitPdf, setTabletSplitPdf] = useState<boolean>(initial.tabletSplitPdf);
+  const [intermediateDrawerOpen, setIntermediateDrawerOpen] = useState<boolean>(false);
+
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [searchSourceFilter, setSearchSourceFilter] = useState<SearchMatchSource | 'all'>('all');
   const [pendingReconstruction, setPendingReconstruction] = useState<ReconstructionInfo | null>(
     null
   );
   const [mobileScenarioDrawerOpen, setMobileScenarioDrawerOpen] = useState(false);
+  const [tabletScenarioPopoverOpen, setTabletScenarioPopoverOpen] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setViewportWidth(window.innerWidth);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     try {
@@ -138,7 +219,13 @@ export default function App() {
         bookmarks,
         history,
         lastPosition,
+        openingState,
+        layoutOverride,
+        tabletSideTab,
+        tabletSidebarOpen,
+        tabletSplitPdf,
       };
+      cachedBootSessionState = payload;
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors in restricted frames
@@ -152,7 +239,23 @@ export default function App() {
     bookmarks,
     history,
     lastPosition,
+    openingState,
+    layoutOverride,
+    tabletSideTab,
+    tabletSidebarOpen,
+    tabletSplitPdf,
   ]);
+
+  const layoutMode = useMemo(
+    () => resolveLayoutMode(viewportWidth, layoutOverride),
+    [viewportWidth, layoutOverride]
+  );
+  const capabilities = useMemo(() => getLayoutCapabilities(layoutMode), [layoutMode]);
+
+  const isWarningExpanded = useMemo(
+    () => resolveWarningExpanded(openingState, MATERIAL_SIGNATURE),
+    [openingState]
+  );
 
   const currentPageObj: BookPage = useMemo(() => {
     return (
@@ -167,6 +270,17 @@ export default function App() {
   );
 
   const navigateToScreen = (next: ScreenId) => {
+    if (capabilities.hasPersistentSidebar && (next === 'toc' || next === 'search' || next === 'bookmarks')) {
+      setTabletSideTab(next);
+      setTabletSidebarOpen(true);
+      setTabletScenarioPopoverOpen(false);
+      // Keep main reading area focused on book if coming from TOC/Search/Bookmarks
+      if (activeScreen === 'card') {
+        setActiveScreen('reader');
+      }
+      return;
+    }
+
     setActiveScreen((prev) => {
       if (prev !== next) {
         setScreenHistory((stack) => [...stack.slice(-9), prev]);
@@ -174,6 +288,8 @@ export default function App() {
       return next;
     });
     setMobileScenarioDrawerOpen(false);
+    setTabletScenarioPopoverOpen(false);
+    setIntermediateDrawerOpen(false);
   };
 
   const handleBack = () => {
@@ -210,13 +326,44 @@ export default function App() {
       };
       return [newEntry, ...prev.slice(0, 11)];
     });
-    navigateToScreen('reader');
+    setActiveScreen('reader');
+    setMobileScenarioDrawerOpen(false);
+    setIntermediateDrawerOpen(false);
   };
 
   const openPdfPage = (pdfPage: number, bbox?: BboxRect) => {
     setCurrentPdfPage(pdfPage);
     setHighlightBbox(bbox);
+    setMobileScenarioDrawerOpen(false);
+    setIntermediateDrawerOpen(false);
+
+    if (capabilities.supportsSplitPdf) {
+      setTabletSplitPdf(true);
+      setActiveScreen('reader');
+      return;
+    }
     navigateToScreen('pdf');
+  };
+
+  const handleToggleSplitPdf = () => {
+    if (tabletSplitPdf) {
+      setTabletSplitPdf(false);
+      return;
+    }
+    setTabletSplitPdf(true);
+    setCurrentPdfPage(currentPageObj.pdfPage);
+    setActiveScreen('reader');
+  };
+
+  const handleToggleWarningExpanded = () => {
+    setOpeningState((prev) => setWarningManualExpanded(prev, !isWarningExpanded));
+  };
+
+  const handleSimulateNextBookOpen = () => {
+    setOpeningState((prev) => applyBookOpen(prev, MATERIAL_SIGNATURE));
+    setActiveScreen('card');
+    setMobileScenarioDrawerOpen(false);
+    setTabletScenarioPopoverOpen(false);
   };
 
   const handleToggleBookmark = (page: BookPage) => {
@@ -250,6 +397,13 @@ export default function App() {
     setSearchQuery('Кирхгоф');
     setSearchSourceFilter('all');
     setHighlightBbox(undefined);
+    if (capabilities.hasPersistentSidebar) {
+      setTabletSideTab('search');
+      setTabletSidebarOpen(true);
+      setActiveScreen('reader');
+      setTabletScenarioPopoverOpen(false);
+      return;
+    }
     navigateToScreen('search');
   };
 
@@ -266,10 +420,15 @@ export default function App() {
       }
     }
     setPendingReconstruction(recTarget);
+    setTabletScenarioPopoverOpen(false);
     openReaderPage(14, 'Сценарий G0-01');
   };
 
   const handleResetDemo = () => {
+    const freshOpening = applyBookOpen(
+      createInitialOpeningState(MATERIAL_SIGNATURE),
+      MATERIAL_SIGNATURE
+    );
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -285,13 +444,24 @@ export default function App() {
     setBookmarks(INITIAL_BOOKMARKS);
     setHistory(INITIAL_HISTORY);
     setLastPosition(DEFAULT_LAST_POSITION);
+    setOpeningState(freshOpening);
+    setLayoutOverride('auto');
+    setTabletSideTab('toc');
+    setTabletSidebarOpen(true);
+    setTabletSplitPdf(false);
     setSearchQuery('');
     setSearchSourceFilter('all');
     setPendingReconstruction(null);
     setMobileScenarioDrawerOpen(false);
+    setTabletScenarioPopoverOpen(false);
+    setIntermediateDrawerOpen(false);
   };
 
-  const navItems: Array<{ id: ScreenId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  const navItems: Array<{
+    id: ScreenId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
     { id: 'card', label: 'Книга', icon: Home },
     { id: 'reader', label: 'Чтение', icon: BookOpen },
     { id: 'toc', label: 'Оглавл.', icon: ListTree },
@@ -299,91 +469,64 @@ export default function App() {
     { id: 'bookmarks', label: 'Закладки', icon: BookMarked },
   ];
 
-  return (
-    <div className="min-h-screen bg-[#F4F5F2] text-slate-900 lg:px-6 lg:py-6">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-7 lg:grid-cols-[430px_minmax(0,1fr)]">
-        {/* Primary Android Material 3 Viewport */}
-        <section
-          aria-label="Экран мобильного приложения книги ABB"
-          className="relative mx-auto flex h-[100dvh] w-full max-w-[460px] flex-col overflow-hidden bg-[#F8FAFC] lg:h-[820px] lg:min-h-[820px] lg:rounded-[28px] lg:border lg:border-slate-300 lg:shadow-lg"
-        >
-          {/* Material 3 Top App Bar (52px) */}
-          <header className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5">
-            <div className="flex min-w-0 items-center gap-1.5">
-              {activeScreen !== 'card' && (
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  aria-label="Назад"
-                  className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100"
-                >
-                  <ArrowLeft className="h-5 w-5" />
-                </button>
-              )}
-              <div className="min-w-0 pl-1">
-                <h1 className="truncate text-sm font-semibold text-slate-900">
-                  {SCREEN_TITLES[activeScreen]}
-                </h1>
-              </div>
-            </div>
+  const renderSharedSidePanelContent = (activeTab: TabletSideTab) => {
+    if (activeTab === 'toc') {
+      return (
+        <Screen3Toc
+          toc={DEMO_BOOK.toc}
+          currentPrintedPage={currentPageObj.printedPage}
+          onOpenPage={openReaderPage}
+          onNavigate={navigateToScreen}
+        />
+      );
+    }
+    if (activeTab === 'search') {
+      return (
+        <Screen4Search
+          book={DEMO_BOOK}
+          query={searchQuery}
+          sourceFilter={searchSourceFilter}
+          onQueryChange={setSearchQuery}
+          onFilterChange={setSearchSourceFilter}
+          onOpenReaderPage={openReaderPage}
+          onOpenPdfPage={openPdfPage}
+          onOpenCard={() => navigateToScreen('card')}
+          onNavigate={navigateToScreen}
+        />
+      );
+    }
+    return (
+      <Screen6Bookmarks
+        lastPosition={lastPosition}
+        bookmarks={bookmarks}
+        history={history}
+        onOpenPage={openReaderPage}
+        onRemoveBookmark={handleRemoveBookmark}
+      />
+    );
+  };
 
-            <div className="flex shrink-0 items-center gap-1">
-              {/* Quick Access to Screen 5: Original PDF */}
-              <button
-                type="button"
-                onClick={() => openPdfPage(currentPageObj.pdfPage)}
-                aria-label="Открыть оригинал PDF"
-                title="Оригинал PDF"
-                className={`flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors ${
-                  activeScreen === 'pdf'
-                    ? 'bg-teal-800 text-white'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <FileText className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden text-[11px] sm:inline">PDF</span>
-              </button>
+  const renderActiveScreen = () => {
+    if (activeScreen === 'card') {
+      return (
+        <Screen1BookCard
+          book={DEMO_BOOK}
+          lastPrintedPage={lastPosition.printedPage}
+          layoutMode={layoutMode}
+          bookOpenCount={openingState.bookOpenCount}
+          isWarningExpanded={isWarningExpanded}
+          onToggleWarningExpanded={handleToggleWarningExpanded}
+          onContinueReading={() => openReaderPage(lastPosition.printedPage, 'Карточка книги')}
+          onNavigate={navigateToScreen}
+        />
+      );
+    }
 
-              {/* Quick Access to Screen 7: Book Status & Consent (G0-03 74%) */}
-              <button
-                type="button"
-                onClick={() => navigateToScreen('status')}
-                aria-label="Состояние и полнота книги 74%"
-                title="Состояние книги (G0-03: 74%)"
-                className={`flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs font-semibold font-mono-num transition-colors ${
-                  activeScreen === 'status'
-                    ? 'bg-amber-700 text-white'
-                    : 'bg-amber-100/80 text-amber-950 hover:bg-amber-200/80'
-                }`}
-              >
-                <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>74%</span>
-              </button>
-
-              {/* Mobile-only Scenarios Drawer Trigger */}
-              <button
-                type="button"
-                onClick={() => setMobileScenarioDrawerOpen(true)}
-                aria-label="Сценарии демонстрации"
-                className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-slate-200 text-teal-800 hover:bg-slate-50 lg:hidden"
-              >
-                <Play className="h-4 w-4" />
-              </button>
-            </div>
-          </header>
-
-          {/* Scrollable Active Screen Canvas */}
-          <main className="flex-1 overflow-y-auto">
-            {activeScreen === 'card' && (
-              <Screen1BookCard
-                book={DEMO_BOOK}
-                lastPrintedPage={lastPosition.printedPage}
-                onContinueReading={() => openReaderPage(lastPosition.printedPage, 'Карточка книги')}
-                onNavigate={navigateToScreen}
-              />
-            )}
-
-            {activeScreen === 'reader' && (
+    if (activeScreen === 'reader') {
+      if (capabilities.supportsSplitPdf && tabletSplitPdf) {
+        return (
+          <div className="grid h-full grid-cols-1 divide-y divide-slate-200 xl:grid-cols-2 xl:divide-x xl:divide-y-0">
+            <div className="h-full overflow-y-auto">
               <Screen2Reader
                 pages={DEMO_BOOK.pages}
                 currentPage={currentPageObj}
@@ -399,33 +542,10 @@ export default function App() {
                 onNavigate={navigateToScreen}
                 initialActiveReconstruction={pendingReconstruction}
                 onClearInitialReconstruction={() => setPendingReconstruction(null)}
+                isSplitPane={true}
               />
-            )}
-
-            {activeScreen === 'toc' && (
-              <Screen3Toc
-                toc={DEMO_BOOK.toc}
-                currentPrintedPage={currentPageObj.printedPage}
-                onOpenPage={openReaderPage}
-                onNavigate={navigateToScreen}
-              />
-            )}
-
-            {activeScreen === 'search' && (
-              <Screen4Search
-                book={DEMO_BOOK}
-                query={searchQuery}
-                sourceFilter={searchSourceFilter}
-                onQueryChange={setSearchQuery}
-                onFilterChange={setSearchSourceFilter}
-                onOpenReaderPage={openReaderPage}
-                onOpenPdfPage={openPdfPage}
-                onOpenCard={() => navigateToScreen('card')}
-                onNavigate={navigateToScreen}
-              />
-            )}
-
-            {activeScreen === 'pdf' && (
+            </div>
+            <div className="h-full overflow-y-auto bg-stone-100/50">
               <Screen5PdfViewer
                 pages={DEMO_BOOK.pages}
                 pdfPage={currentPdfPage}
@@ -436,27 +556,453 @@ export default function App() {
                   setCurrentPdfPage(nextPdf);
                 }}
                 onReturnToDigital={(printedPage) => openReaderPage(printedPage, 'Сверка с PDF')}
+                isSplitPane={true}
+                onCloseSplitPane={() => setTabletSplitPdf(false)}
               />
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <Screen2Reader
+          pages={DEMO_BOOK.pages}
+          currentPage={currentPageObj}
+          totalExpectedPages={DEMO_BOOK.passport.pagesTotal}
+          fontSizePx={fontSizePx}
+          readerTheme={readerTheme}
+          isBookmarked={isCurrentPageBookmarked}
+          onChangeFontSize={setFontSizePx}
+          onChangeTheme={setReaderTheme}
+          onSelectPage={openReaderPage}
+          onToggleBookmark={handleToggleBookmark}
+          onOpenPdf={openPdfPage}
+          onNavigate={navigateToScreen}
+          initialActiveReconstruction={pendingReconstruction}
+          onClearInitialReconstruction={() => setPendingReconstruction(null)}
+        />
+      );
+    }
+
+    if (activeScreen === 'toc') {
+      return (
+        <Screen3Toc
+          toc={DEMO_BOOK.toc}
+          currentPrintedPage={currentPageObj.printedPage}
+          onOpenPage={openReaderPage}
+          onNavigate={navigateToScreen}
+        />
+      );
+    }
+
+    if (activeScreen === 'search') {
+      return (
+        <Screen4Search
+          book={DEMO_BOOK}
+          query={searchQuery}
+          sourceFilter={searchSourceFilter}
+          onQueryChange={setSearchQuery}
+          onFilterChange={setSearchSourceFilter}
+          onOpenReaderPage={openReaderPage}
+          onOpenPdfPage={openPdfPage}
+          onOpenCard={() => navigateToScreen('card')}
+          onNavigate={navigateToScreen}
+        />
+      );
+    }
+
+    if (activeScreen === 'pdf') {
+      return (
+        <Screen5PdfViewer
+          pages={DEMO_BOOK.pages}
+          pdfPage={currentPdfPage}
+          highlightBbox={highlightBbox}
+          sourcePdfName={DEMO_BOOK.passport.sourcePdfName}
+          onSelectPdfPage={(nextPdf) => {
+            setHighlightBbox(undefined);
+            setCurrentPdfPage(nextPdf);
+          }}
+          onReturnToDigital={(printedPage) => openReaderPage(printedPage, 'Сверка с PDF')}
+        />
+      );
+    }
+
+    if (activeScreen === 'bookmarks') {
+      return (
+        <Screen6Bookmarks
+          lastPosition={lastPosition}
+          bookmarks={bookmarks}
+          history={history}
+          onOpenPage={openReaderPage}
+          onRemoveBookmark={handleRemoveBookmark}
+        />
+      );
+    }
+
+    return (
+      <div className={layoutMode !== 'smartphone' ? 'mx-auto max-w-4xl' : ''}>
+        <Screen7BookStatus
+          quality={DEMO_BOOK.quality}
+          onOpenReaderPage={openReaderPage}
+          onOpenPdfPage={(pdf) => openPdfPage(pdf)}
+        />
+      </div>
+    );
+  };
+
+  /* ============================================================================
+   * TABLET ADAPTIVE LAYOUT (>= 1024px in Auto, OR forced Tablet Override)
+   * ============================================================================ */
+  if (layoutMode === 'tablet') {
+    return (
+      <div className="min-h-screen bg-[#E9ECE6] p-2 sm:p-4 lg:p-5 text-slate-900">
+        <section
+          aria-label="Планшетный интерфейс книги ABB Adaptive Reader"
+          data-layout-mode="tablet"
+          className="relative mx-auto flex h-[calc(100vh-1rem)] sm:h-[calc(100vh-2.5rem)] min-h-[640px] max-w-[1380px] flex-col overflow-hidden rounded-[24px] border border-slate-300 bg-[#F8FAFC] shadow-xl"
+        >
+          {/* Tablet Workspace Top Bar (56px) */}
+          <header className="flex h-[56px] shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTabletSidebarOpen((o) => !o)}
+                aria-pressed={tabletSidebarOpen}
+                aria-label={tabletSidebarOpen ? 'Скрыть боковую панель' : 'Показать боковую панель'}
+                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                  tabletSidebarOpen
+                    ? 'border-teal-700/30 bg-teal-50 text-teal-900'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <PanelLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">Навигатор</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateToScreen('card')}
+                className={`min-h-[38px] truncate rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                  activeScreen === 'card'
+                    ? 'bg-teal-800 text-white'
+                    : 'text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                Карточка книги
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateToScreen('reader')}
+                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                  activeScreen === 'reader'
+                    ? 'bg-teal-800 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Чтение</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleSplitPdf}
+                aria-pressed={tabletSplitPdf && activeScreen === 'reader'}
+                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                  tabletSplitPdf && activeScreen === 'reader'
+                    ? 'border-teal-800 bg-teal-50 text-teal-950'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Текст + PDF рядом</span>
+              </button>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {/* Opening Counter + Simulate +1 */}
+              <div className="flex items-center overflow-hidden rounded-lg border border-amber-300/80 bg-amber-50/70 text-[11px]">
+                <span className="px-2 py-1 font-medium text-amber-950 font-mono-num">
+                  Откр. №{openingState.bookOpenCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSimulateNextBookOpen}
+                  title="Смоделировать следующее открытие книги (+1)"
+                  aria-label="Следующее открытие книги (+1)"
+                  className="flex min-h-[34px] items-center gap-1 border-l border-amber-300/80 bg-white/80 px-2 font-semibold text-amber-950 hover:bg-amber-100/80"
+                >
+                  <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>+1 откр.</span>
+                </button>
+              </div>
+
+              {/* Layout Mode Preview Switcher */}
+              <div
+                className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
+                role="group"
+                aria-label="Переключатель макета"
+              >
+                {(
+                  [
+                    { id: 'auto', label: 'Авто' },
+                    { id: 'smartphone', label: 'Смартфон', icon: Smartphone },
+                    { id: 'tablet', label: 'Планшет', icon: Monitor },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setLayoutOverride(opt.id)}
+                    className={`min-h-[32px] rounded-md px-2 text-[11px] font-medium transition-colors ${
+                      layoutOverride === opt.id
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Book Status 74% */}
+              <button
+                type="button"
+                onClick={() => navigateToScreen('status')}
+                aria-label="Состояние и полнота книги 74%"
+                className={`flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold font-mono-num transition-colors ${
+                  activeScreen === 'status'
+                    ? 'bg-amber-700 text-white'
+                    : 'bg-amber-100/80 text-amber-950 hover:bg-amber-200/80'
+                }`}
+              >
+                <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>74%</span>
+              </button>
+
+              {/* Compact Scenarios & Reset Popover */}
+              <button
+                type="button"
+                onClick={() => setTabletScenarioPopoverOpen((v) => !v)}
+                aria-expanded={tabletScenarioPopoverOpen}
+                aria-label="Сценарии проверки"
+                className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Play className="h-3.5 w-3.5 text-teal-800" aria-hidden="true" />
+                <span>Сценарии</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Scenarios Popover in Tablet Mode */}
+          {tabletScenarioPopoverOpen && (
+            <div
+              className="absolute right-4 top-[62px] z-40 w-80 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
+              role="dialog"
+              aria-label="Сценарии и сброс прототипа"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-900">Сценарии проверки</span>
+                <button
+                  type="button"
+                  onClick={() => setTabletScenarioPopoverOpen(false)}
+                  aria-label="Закрыть сценарии"
+                  className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleRunScenarioSearch}
+                className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-teal-700/30 bg-teal-50 px-3 py-2 text-left text-xs font-semibold text-teal-950 hover:bg-teal-100/70"
+              >
+                <Play className="h-3.5 w-3.5 shrink-0 text-teal-800" />
+                <span>Сценарий 1: Поиск «Кирхгоф» → PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleRunScenarioReconstruction}
+                className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-lime-400 bg-[#F4FCE8] px-3 py-2 text-left text-xs font-semibold text-lime-950 hover:bg-[#EAF8D3]"
+              >
+                <Play className="h-3.5 w-3.5 shrink-0 text-lime-800" />
+                <span>Сценарий 2: Восстановление G0-01</span>
+              </button>
+              <div className="flex items-center justify-between border-t border-slate-100 pt-2">
+                <button
+                  type="button"
+                  onClick={() => openPdfPage(currentPageObj.pdfPage)}
+                  className="text-xs font-medium text-teal-800 underline underline-offset-2"
+                >
+                  Открыть скан PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetDemo}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Сбросить всё</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Tablet Body: Collapsible Left Sidebar + Main Reading Canvas */}
+          <div className="flex min-h-0 flex-1 overflow-hidden">
+            {tabletSidebarOpen && (
+              <aside
+                aria-label="Боковая панель навигации по книге"
+                className="flex w-[320px] shrink-0 flex-col border-r border-slate-200 bg-white lg:w-[350px]"
+              >
+                <div
+                  className="grid grid-cols-3 gap-1 border-b border-slate-200 bg-slate-50 p-1.5"
+                  role="tablist"
+                  aria-label="Разделы боковой панели"
+                >
+                  {(
+                    [
+                      { id: 'toc', label: 'Оглавление' },
+                      { id: 'search', label: 'Поиск' },
+                      { id: 'bookmarks', label: 'Закладки' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={tabletSideTab === tab.id}
+                      onClick={() => setTabletSideTab(tab.id)}
+                      className={`min-h-[36px] rounded-lg px-2 text-xs font-medium transition-colors ${
+                        tabletSideTab === tab.id
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex-1 overflow-y-auto bg-[#F8FAFC]/60">
+                  {renderSharedSidePanelContent(tabletSideTab)}
+                </div>
+              </aside>
             )}
 
-            {activeScreen === 'bookmarks' && (
-              <Screen6Bookmarks
-                lastPosition={lastPosition}
-                bookmarks={bookmarks}
-                history={history}
-                onOpenPage={openReaderPage}
-                onRemoveBookmark={handleRemoveBookmark}
-              />
-            )}
+            <main className="min-w-0 flex-1 overflow-y-auto">{renderActiveScreen()}</main>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
-            {activeScreen === 'status' && (
-              <Screen7BookStatus
-                quality={DEMO_BOOK.quality}
-                onOpenReaderPage={openReaderPage}
-                onOpenPdfPage={(pdf) => openPdfPage(pdf)}
-              />
-            )}
-          </main>
+  /* ============================================================================
+   * SMARTPHONE & INTERMEDIATE ADAPTIVE LAYOUT
+   * (Smartphone < 640px or forced override; Intermediate 640..1023px)
+   * ============================================================================ */
+  const isForcedPhoneOnDesktop =
+    layoutOverride === 'smartphone' && viewportWidth >= 1024;
+  const shellWidthClass =
+    layoutMode === 'intermediate'
+      ? 'h-[100dvh] w-full max-w-4xl mx-auto'
+      : isForcedPhoneOnDesktop
+      ? 'h-[820px] min-h-[820px] w-full max-w-[430px] rounded-[28px] border border-slate-300 shadow-lg'
+      : 'h-[100dvh] w-full max-w-[520px] mx-auto';
+
+  return (
+    <div className="min-h-screen bg-[#F4F5F2] text-slate-900 lg:px-6 lg:py-6">
+      <div
+        className={
+          isForcedPhoneOnDesktop
+            ? 'mx-auto grid max-w-6xl grid-cols-1 items-start gap-7 lg:grid-cols-[430px_minmax(0,1fr)]'
+            : 'mx-auto w-full'
+        }
+      >
+        <section
+          aria-label="Экран приложения книги ABB"
+          data-layout-mode={layoutMode}
+          className={`relative flex flex-col overflow-hidden bg-[#F8FAFC] ${shellWidthClass}`}
+        >
+          {/* Compact Top App Bar (52px — keeps combined sticky chrome <= 15% on mobile) */}
+          <header className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5">
+            <div className="flex min-w-0 items-center gap-1.5">
+              {capabilities.hasDrawerSidebar && (
+                <button
+                  type="button"
+                  onClick={() => setIntermediateDrawerOpen(true)}
+                  aria-label="Открыть панель оглавления и поиска"
+                  className="flex min-h-[40px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <PanelLeft className="h-4 w-4" aria-hidden="true" />
+                  <span>Панель</span>
+                </button>
+              )}
+
+              {activeScreen !== 'card' && (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  aria-label="Назад"
+                  className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+              )}
+
+              <div className="min-w-0 pl-1">
+                <h1 className="truncate text-sm font-semibold text-slate-900">
+                  {SCREEN_TITLES[activeScreen]}
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => openPdfPage(currentPageObj.pdfPage)}
+                aria-label="Открыть оригинал PDF"
+                title="Оригинал PDF"
+                className={`flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors ${
+                  activeScreen === 'pdf'
+                    ? 'bg-teal-800 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden text-[11px] sm:inline">PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateToScreen('status')}
+                aria-label="Состояние и полнота книги 74%"
+                title="Состояние книги (G0-03: 74%)"
+                className={`flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs font-semibold font-mono-num transition-colors ${
+                  activeScreen === 'status'
+                    ? 'bg-amber-700 text-white'
+                    : 'bg-amber-100/80 text-amber-950 hover:bg-amber-200/80'
+                }`}
+              >
+                <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>74%</span>
+              </button>
+
+              {!isForcedPhoneOnDesktop && (
+                <button
+                  type="button"
+                  onClick={() => setMobileScenarioDrawerOpen(true)}
+                  aria-label="Сценарии и макет"
+                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-slate-200 text-teal-800 hover:bg-slate-50"
+                >
+                  <Play className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* Scrollable Active Screen Canvas */}
+          <main className="flex-1 overflow-y-auto">{renderActiveScreen()}</main>
 
           {/* Material 3 Bottom Navigation Bar (60px, Thumb Zone) */}
           <nav
@@ -489,18 +1035,73 @@ export default function App() {
             })}
           </nav>
 
-          {/* Mobile Scenario & All-Screens Sheet (<1024px) */}
-          {mobileScenarioDrawerOpen && (
+          {/* Intermediate Slide-Over Drawer Sidebar (640..1023px) */}
+          {capabilities.hasDrawerSidebar && intermediateDrawerOpen && (
             <div
-              className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 lg:hidden"
+              className="fixed inset-0 z-50 flex bg-slate-950/45"
               role="dialog"
               aria-modal="true"
-              aria-label="Сценарии и экраны концепта"
+              aria-label="Боковая панель навигации"
+            >
+              <div className="flex h-full w-80 max-w-[85vw] flex-col bg-white shadow-2xl">
+                <div className="flex h-[52px] items-center justify-between border-b border-slate-200 px-3">
+                  <span className="text-xs font-semibold text-slate-900">Навигатор по книге</span>
+                  <button
+                    type="button"
+                    onClick={() => setIntermediateDrawerOpen(false)}
+                    aria-label="Закрыть боковую панель"
+                    className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-1 border-b border-slate-200 bg-slate-50 p-1.5">
+                  {(
+                    [
+                      { id: 'toc', label: 'Оглавл.' },
+                      { id: 'search', label: 'Поиск' },
+                      { id: 'bookmarks', label: 'Закладки' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setTabletSideTab(tab.id)}
+                      className={`min-h-[34px] rounded-lg px-2 text-xs font-medium ${
+                        tabletSideTab === tab.id
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {renderSharedSidePanelContent(tabletSideTab)}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Закрыть подложку"
+                onClick={() => setIntermediateDrawerOpen(false)}
+                className="flex-1"
+              />
+            </div>
+          )}
+
+          {/* Mobile / Intermediate Scenarios, Openings & Layout Preview Sheet */}
+          {mobileScenarioDrawerOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Сценарии, открытия и макет"
             >
               <div className="w-full max-w-md space-y-3 rounded-t-3xl bg-white p-5 shadow-xl">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-slate-900">
-                    Сценарии и экраны ABB Reader
+                    Проверка ABB Reader 2.0
                   </h2>
                   <button
                     type="button"
@@ -512,6 +1113,48 @@ export default function App() {
                   </button>
                 </div>
 
+                {/* Book Open Counter Control */}
+                <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs">
+                  <span className="font-semibold text-amber-950 font-mono-num">
+                    Открытие № {openingState.bookOpenCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSimulateNextBookOpen}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 text-xs font-semibold text-amber-950"
+                  >
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    <span>+1 открытие</span>
+                  </button>
+                </div>
+
+                {/* Layout Switcher */}
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+                  {(
+                    [
+                      { id: 'auto', label: 'Авто' },
+                      { id: 'smartphone', label: 'Смартфон' },
+                      { id: 'tablet', label: 'Планшет' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setLayoutOverride(opt.id);
+                        setMobileScenarioDrawerOpen(false);
+                      }}
+                      className={`min-h-[34px] rounded-lg text-xs font-medium ${
+                        layoutOverride === opt.id
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="space-y-2">
                   <button
                     type="button"
@@ -519,7 +1162,7 @@ export default function App() {
                     className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border border-teal-700/30 bg-teal-50 px-3 py-2 text-left text-xs font-semibold text-teal-950"
                   >
                     <Play className="h-4 w-4 shrink-0 text-teal-800" />
-                    <span>Сценарий 1: Поиск «Кирхгоф» → Текст → PDF</span>
+                    <span>Сценарий 1: Поиск «Кирхгоф» → PDF</span>
                   </button>
                   <button
                     type="button"
@@ -570,16 +1213,24 @@ export default function App() {
           )}
         </section>
 
-        {/* Desktop Companion Context & Scenario Switcher */}
-        <div className="hidden lg:block">
-          <DemoCompanionPanel
-            activeScreen={activeScreen}
-            onSelectScreen={navigateToScreen}
-            onRunScenarioSearch={handleRunScenarioSearch}
-            onRunScenarioReconstruction={handleRunScenarioReconstruction}
-            onResetDemo={handleResetDemo}
-          />
-        </div>
+        {/* Desktop Companion Panel shown cleanly alongside forced Smartphone preview */}
+        {isForcedPhoneOnDesktop && (
+          <div className="hidden lg:block">
+            <DemoCompanionPanel
+              activeScreen={activeScreen}
+              bookOpenCount={openingState.bookOpenCount}
+              isWarningExpanded={isWarningExpanded}
+              layoutOverride={layoutOverride}
+              resolvedLayoutMode={layoutMode}
+              onChangeLayoutOverride={setLayoutOverride}
+              onSimulateNextBookOpen={handleSimulateNextBookOpen}
+              onSelectScreen={navigateToScreen}
+              onRunScenarioSearch={handleRunScenarioSearch}
+              onRunScenarioReconstruction={handleRunScenarioReconstruction}
+              onResetDemo={handleResetDemo}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

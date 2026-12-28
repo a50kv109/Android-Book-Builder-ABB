@@ -18,6 +18,13 @@ export const DEMO_BOOK: DemoBook = {
       'Визуальный демонстрационный макет. Вымышленное техническое издание для проверки интерфейса ABB Reader.',
     sourcePdfName: 'source.pdf (STORE, 1962 скан)',
     sourcePdfHashShort: 'sha256:8f41c2e9…b014d3',
+    cover: {
+      hasOriginalPdfCover: true,
+      aspectRatioLabel: '3:4 (оригинальные пропорции)',
+      sourcePdfPage: 1,
+      styleVariant: 'archival_cloth_teal',
+      fallbackSubtitle: 'Оригинальная обложка в файле source.pdf отсутствует · нейтральный архивный переплёт',
+    },
   },
   quality: {
     assessedCompletenessPct: 74,
