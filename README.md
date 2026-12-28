@@ -1,8 +1,9 @@
 # Android Book Builder (ABB)
 
 > **Статус репозитория:** `ARCHITECTURE LAB / DESIGN STAGE` — программная реализация и Android-приложение **намеренно не начаты**.  
-> **Режим видимости:** рекомендуется **Private** до утверждения архитектуры и контрактов владельцем проекта.  
-> **Связанный станок № 1 (BRN):** [`a50kv109/Book-Reconstruction-Navigator-BRN-`](https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-) (проверенный коммит: **`e985fce`**, версия `0.1.0-m1.5`).
+> **Сводка синхронизации (2026-12-28):** [`ABB_CURRENT_STATE_REPORT.md`](./ABB_CURRENT_STATE_REPORT.md) · [`ABB_DOCUMENTATION_AUDIT.md`](./ABB_DOCUMENTATION_AUDIT.md) · [`ABB_ARCHITECTURE_BASELINE.md`](./ABB_ARCHITECTURE_BASELINE.md) · [`ABB_OPEN_QUESTIONS.md`](./ABB_OPEN_QUESTIONS.md) · [`ABB_NEXT_PHASE_ROADMAP.md`](./ABB_NEXT_PHASE_ROADMAP.md).  
+> **Режим видимости:** по `ABB-D05` рекомендован **Private** до утверждения архитектуры и контрактов владельцем проекта.  
+> **Связанный станок № 1 (BRN):** [`a50kv109/Book-Reconstruction-Navigator-BRN-`](https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-) (первичный аудит кода: **`e985fce`**, синхронизационный аудит Stage 1: **`5bf3d79f`** — см. [`ABB_BRN_INTEGRATION_GAP_REPORT.md`](./ABB_BRN_INTEGRATION_GAP_REPORT.md)).
 
 ---
 
@@ -51,30 +52,28 @@ ABB — **не универсальная «читалка»** и **не инс�
 
 Полный комплект архитектурной документации (14 документов + журнал решений) размещён в [`docs/`](./docs/README.md):
 
-| Раздел | Содержание |
-| :--- | :--- |
-| [`docs/01_CONCEPT/`](./docs/01_CONCEPT/01_PROJECT_CONCEPT.md) | Концепция проекта, границы, честный аудит BRN (`e985fce`) |
+| [`ABB_CURRENT_STATE_REPORT.md`](./ABB_CURRENT_STATE_REPORT.md) · [`ABB_DOCUMENTATION_AUDIT.md`](./ABB_DOCUMENTATION_AUDIT.md) | Фактическое состояние ABB, классификация положений и матрица противоречий `C1–C10` (2026-12-28) |
+| [`ABB_DECISION_REGISTER.md`](./ABB_DECISION_REGISTER.md) · [`ABB_OPEN_QUESTIONS.md`](./ABB_OPEN_QUESTIONS.md) | Сводный реестр утверждённых решений (`ABB-D01..D08`, `G0-01..G0-03`) и очередь открытых вопросов `Gate 0..4` |
+| [`ABB_ARCHITECTURE_BASELINE.md`](./ABB_ARCHITECTURE_BASELINE.md) · [`ABB_NEXT_PHASE_ROADMAP.md`](./ABB_NEXT_PHASE_ROADMAP.md) | Согласованная базовая архитектура (9 направлений) и дорожная карта `Gate 0 → ABB-0..ABB-5` |
+| [`ABB_BOOK_SEARCH_INTEGRATION_REVIEW.md`](./ABB_BOOK_SEARCH_INTEGRATION_REVIEW.md) | Разбор предложения `Book Search Core v1.0` (`proposal/book-search-core-v1`, `18f2190b`, **рекомендация**) и границы поиска v1 |
+| [`ABB_G0_03_*`](./ABB_G0_03_PRODUCTION_ADMISSION_AND_QUALITY_MODEL_PROPOSAL.md) · [`GOOGLE_AI_STUDIO_*`](./GOOGLE_AI_STUDIO_ANDROID_BUILDER_FEASIBILITY_REPORT.md) | Предложение калибровки к `G0-03` и исследование применимости Google AI Studio Android Builder |
+| [`ABB_BRN_INTEGRATION_GAP_REPORT.md`](./ABB_BRN_INTEGRATION_GAP_REPORT.md) · [`ABB_NEXT_PHASE_PROPOSAL.md`](./ABB_NEXT_PHASE_PROPOSAL.md) | Аудит BRN Stage 1 (`5bf3d79f`, ранее зафиксированные в `ABB_SANDBOX` `19 240` ошибок со схемами `rev. 2`) и исходный план фаз |
+| [`docs/01_CONCEPT/`](./docs/01_CONCEPT/01_PROJECT_CONCEPT.md) | Концепция проекта, границы, исторический аудит BRN (`e985fce`) |
 | [`docs/02_ARCHITECTURE/`](./docs/02_ARCHITECTURE/02_MACHINE_ARCHITECTURE.md) | Архитектура станка, внутренняя модель `Book IR`, сравнение стеков, модель шаблонов |
-| [`docs/03_BOOKPACKAGE_CONTRACT/`](./docs/03_BOOKPACKAGE_CONTRACT/13_PRODUCTION_BOOKPACKAGE_REQUIRED_CONTENT.md) | Входной контракт `.bpkg` и **спецификация обязательного сырья** (14 групп, 3 уровня) |
+| [`docs/03_BOOKPACKAGE_CONTRACT/`](./docs/03_BOOKPACKAGE_CONTRACT/13_PRODUCTION_BOOKPACKAGE_REQUIRED_CONTENT.md) | Входной контракт `.bpkg`, спецификация `V1` (`rev. 2`), аудит согласованности `18_` и требования `19_` |
 | [`docs/04_BOOK_CLASSIFICATION/`](./docs/04_BOOK_CLASSIFICATION/14_BOOK_CLASSIFICATION_AND_PROFILING.md) | **Классификация и профилирование изданий** (тип, область, ББК/УДК на реальном примере) |
 | [`docs/05_ANDROID_APPLICATION/`](./docs/05_ANDROID_APPLICATION/05_ANDROID_APP_SPEC.md) | Спецификация Android-приложения, автономность и архитектура опционального ИИ |
 | [`docs/06_BUILD_PIPELINE/`](./docs/06_BUILD_PIPELINE/06_BUILD_PIPELINE_ARCHITECTURE.md) | 9 стадий конвейера сборки, коды ошибок и отчёт обратной связи для BRN |
-| [`docs/07_COMPATIBILITY/`](./docs/07_COMPATIBILITY/09_BRN_TO_ABB_COMPATIBILITY_MATRIX.md) | Матрица совместимости BRN → ABB по 20 функциям |
-| [`docs/08_GAPS_AND_PROPOSALS/`](./docs/08_GAPS_AND_PROPOSALS/10_BRN_GAPS_AND_PROPOSALS.md) | Реестр пробелов `GAP-01..GAP-15`, связь с `ISS-01..ISS-12`, вопросы `OD-01..OD-07` |
+| [`docs/07_COMPATIBILITY/`](./docs/07_COMPATIBILITY/09_BRN_TO_ABB_COMPATIBILITY_MATRIX.md) | Историческая матрица совместимости BRN (`e985fce`) → ABB по 20 функциям |
+| [`docs/08_GAPS_AND_PROPOSALS/`](./docs/08_GAPS_AND_PROPOSALS/10_BRN_GAPS_AND_PROPOSALS.md) | Реестр пробелов `GAP-01..GAP-21`, аудит `BNE` (`15_`), опросник [`ABB_GATE_0_OWNER_DECISIONS.md`](./docs/08_GAPS_AND_PROPOSALS/ABB_GATE_0_OWNER_DECISIONS.md), матрица конфликтов |
 | [`docs/09_ROADMAP/`](./docs/09_ROADMAP/11_IMPLEMENTATION_ROADMAP.md) | Дорожная карта `ABB-0..ABB-5` и измеримые критерии приёмки |
-| [`docs/10_DECISIONS/`](./docs/10_DECISIONS/DECISIONS_LOG.md) | Журнал решений (раздельно: решения владельца vs предложения) |
-| [`schemas/`](./schemas/README.md) · [`diagrams/`](./diagrams/README.md) · [`research/`](./research/README.md) | Резервные разделы для JSON-схем, схем/диаграмм и снимков исследований |
+| [`docs/10_DECISIONS/`](./docs/10_DECISIONS/DECISIONS_LOG.md) | Журнал решений (раздельно: решения владельца `ABB-D01..D08`, `A1–A9` vs открытые `OD-*` и предложения) |
+| [`schemas/`](./schemas/README.md) · [`diagrams/`](./diagrams/README.md) · [`research/`](./research/README.md) | 13 черновых JSON Schema Draft 2020-12 (`Draft rev. 2`), каталог диаграмм и исторические снимки |
 
-## 7. Какие решения ещё не приняты
+## 7. Утверждённые и открытые решения
 
-Ожидают решения владельца проекта (`OD-01..OD-07`, намеренно **не приняты** в документации — см. [`docs/10_DECISIONS/DECISIONS_LOG.md`](./docs/10_DECISIONS/DECISIONS_LOG.md)):
-- **`OD-01`:** стек Android-приложения (предложено: Kotlin + Jetpack Compose; альтернатива: Flutter).
-- **`OD-02`:** язык CLI-оркестратора ABB (TypeScript/Node.js 22 или Kotlin/JVM).
-- **`OD-03`:** поведение ABB при отсутствии `search.db` в `minimal`/`production_lite`.
-- **`OD-04`:** модель ключей/доступа для опционального анализа внешней нейросетью.
-- **`OD-05`:** доменный префикс `applicationId` и политика хранения release-keystore.
-- **`OD-06`:** допустимость сборки черновиков `production_readiness: "working"` по флагу `--allow-working`.
-- **`OD-07`:** согласование включения `GAP-01..GAP-15` и закрытия `ISS-01..ISS-12` в этапах BRN.
+- **Утверждены владельцем (`APPROVED BY OWNER`):** `ABB-D01..D05`, **`ABB-D06` (`G0-01` — сохранение оригинала и честность локальных реконструкций)**, **`ABB-D07` (`G0-02` — сохранение книги независимо от полноты/качества источника)**, **`ABB-D08` (`G0-03` — порог 80%: >80% стандартный допуск, ≤80% по явному согласию человека или программного агента и честное раскрытие некалиброванности)** и унаследованные инварианты BRN `A1–A9`, `D-04..D-06`.
+- **Ожидают решения владельца (`Gate 0..4` — см. [`ABB_OPEN_QUESTIONS.md`](./ABB_OPEN_QUESTIONS.md)):** контрактные развилки `G0-01b`, `G0-02b`, `G0-04..G0-17`, калибровка метрики **`G0-03`** (`Gate 3`), рекомендация **`Book Search Core v1.0`** (`G0-06`/`OD-03`), **`BNE`** и реализационные выборы `OD-01`, `OD-02`, `OD-04`, `OD-05`.
 
 ## 8. Ключевые пробелы, обнаруженные в BRN (`e985fce`)
 
@@ -89,7 +88,7 @@ ABB — **не универсальная «читалка»** и **не инс�
 
 ## 9. Текущий этап проекта
 
-- **Этап:** архитектурная проработка контракта входного сырья `.bpkg` и классификации изданий (**до** выбора стека реализации).
-- **Код ABB / Android-приложение:** **не создавались**.
-- **Изменения в BRN:** **не вносились**.
-- **Следующий шаг:** архитектурная проверка владельцем комплекта документов `docs/`, согласование финального перечня требований к `.bpkg` и передача `GAP-01..GAP-15` в план разработки BRN.
+- **Этап:** утверждено решение владельца `ABB-D08` (`G0-03`), синхронизирована документация и создан визуальный веб-прототип интерфейса книги **`ABB Reader UI Concept`** (`src/`) для проверки UX-концепции 7 экранов до старта Kotlin/Compose-реализации.
+- **Производственный код ABB / Android-приложение:** **не создавались** (`0` строк производственного кода ABB; в `src/` размещён только демонстрационный веб-концепт интерфейса без импорта `.bpkg`).
+- **Изменения в BRN и схемах `Draft rev. 2`:** **не вносились**.
+- **Следующий шаг:** принятие владельцем оставшихся решений `Gate 0` по [`ABB_OPEN_QUESTIONS.md`](./ABB_OPEN_QUESTIONS.md) и запуск фазы `ABB-0a` ([`ABB_NEXT_PHASE_ROADMAP.md`](./ABB_NEXT_PHASE_ROADMAP.md)).

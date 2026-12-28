@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "ABB Reader UI Concept",
+  "description": "Визуальный и интерактивный прототип интерфейса самостоятельного Android-приложения одной книги (Android Book Builder)",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
