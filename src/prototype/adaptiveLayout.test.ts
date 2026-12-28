@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getLayoutCapabilities, resolveLayoutMode } from './adaptiveLayout';
+import {
+  getLayoutCapabilities,
+  isNarrowViewportForTablet,
+  normalizeLayoutOverride,
+  resolveLayoutMode,
+} from './adaptiveLayout';
 
 test('resolveLayoutMode maps smartphone, intermediate, and tablet widths in auto mode', () => {
   assert.equal(resolveLayoutMode(390, 'auto'), 'smartphone');
@@ -12,9 +17,23 @@ test('resolveLayoutMode maps smartphone, intermediate, and tablet widths in auto
   assert.equal(resolveLayoutMode(1440, 'auto'), 'tablet');
 });
 
-test('layout overrides force smartphone or tablet regardless of viewport width', () => {
-  assert.equal(resolveLayoutMode(1440, 'smartphone'), 'smartphone');
-  assert.equal(resolveLayoutMode(390, 'tablet'), 'tablet');
+test('layout overrides force smartphone or tablet regardless of orientation changes and viewport width', () => {
+  // Forced tablet survives portrait <-> landscape rotation without resetting
+  const manualTablet = normalizeLayoutOverride('tablet');
+  assert.equal(resolveLayoutMode(390, manualTablet), 'tablet');
+  assert.equal(resolveLayoutMode(844, manualTablet), 'tablet');
+  assert.equal(resolveLayoutMode(390, manualTablet), 'tablet');
+  assert.equal(isNarrowViewportForTablet(390), true);
+  assert.equal(isNarrowViewportForTablet(1024), false);
+
+  // Forced smartphone survives desktop / landscape rotation
+  const manualPhone = normalizeLayoutOverride('smartphone');
+  assert.equal(resolveLayoutMode(1440, manualPhone), 'smartphone');
+  assert.equal(resolveLayoutMode(844, manualPhone), 'smartphone');
+
+  // Unknown stored value defaults cleanly to auto
+  assert.equal(normalizeLayoutOverride('invalid'), 'auto');
+  assert.equal(normalizeLayoutOverride(undefined), 'auto');
 });
 
 test('capabilities enforce single shared feature set tailored by viewport class', () => {

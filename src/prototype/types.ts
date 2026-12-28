@@ -123,6 +123,8 @@ export interface BookQualitySummary {
     actorType: 'Человек (заказчик)' | 'Программный агент';
     confirmedAt: string;
     explicitConsentStatement: string;
+    boundPackageVersion?: string;
+    diagnosticReportId?: string;
   };
   totalExpectedPages: number;
   processedPages: number;
@@ -152,11 +154,16 @@ export interface BookQualitySummary {
   semanticWarning: string;
 }
 
+export type CoverOrigin = 'ORIGINAL_COVER' | 'GENERATED_COVER' | 'NO_COVER';
+
 export interface CoverArchivalInfo {
+  origin: CoverOrigin;
   hasOriginalPdfCover: boolean;
   aspectRatioLabel: string;
   sourcePdfPage: number;
   styleVariant: 'archival_cloth_teal';
+  thematicMotif: string;
+  provenanceSummary: string;
   fallbackSubtitle: string;
 }
 
@@ -196,3 +203,13 @@ export interface BookOpeningState {
   materialStateSignature: string;
 }
 
+export type PreflightCheckOutcome =
+  | 'REJECT_TECHNICAL'
+  | 'WARNING'
+  | 'LIMITATION'
+  | 'CONSENT_REQUIRED';
+
+export type PreflightProductionDecision =
+  | 'REJECT'
+  | 'ADMIT'
+  | 'ADMIT_WITH_WARNINGS';

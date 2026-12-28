@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { BookOpen, Search, ListTree, ArrowRight, Eye } from 'lucide-react';
-import { DemoBook, LayoutMode, ScreenId } from '../prototype/types';
+import React from 'react';
+import { BookOpen, Search, ListTree, ArrowRight } from 'lucide-react';
+import { CoverOrigin, DemoBook, LayoutMode, ScreenId } from '../prototype/types';
+import { resolveCoverPresentation } from '../prototype/coverProvenance';
 import { BookCoverArtwork } from './BookCoverArtwork';
 import { CompletenessNoticeBanner } from './CompletenessNoticeBanner';
 
@@ -10,10 +11,18 @@ interface Screen1BookCardProps {
   layoutMode: LayoutMode;
   bookOpenCount: number;
   isWarningExpanded: boolean;
+  coverOrigin: CoverOrigin;
+  onChangeCoverOrigin: (next: CoverOrigin) => void;
   onToggleWarningExpanded: () => void;
   onContinueReading: () => void;
   onNavigate: (screen: ScreenId) => void;
 }
+
+const COVER_MODES: Array<{ id: CoverOrigin; label: string }> = [
+  { id: 'ORIGINAL_COVER', label: 'Оригинал' },
+  { id: 'GENERATED_COVER', label: 'Созданная' },
+  { id: 'NO_COVER', label: 'Без обложки' },
+];
 
 export const Screen1BookCard: React.FC<Screen1BookCardProps> = ({
   book,
@@ -21,25 +30,32 @@ export const Screen1BookCard: React.FC<Screen1BookCardProps> = ({
   layoutMode,
   bookOpenCount,
   isWarningExpanded,
+  coverOrigin,
+  onChangeCoverOrigin,
   onToggleWarningExpanded,
   onContinueReading,
   onNavigate,
 }) => {
   const { passport, quality } = book;
-  const [previewFallbackCover, setPreviewFallbackCover] = useState(false);
-
   const isExpandedCard = layoutMode !== 'smartphone';
+  const coverPresentation = resolveCoverPresentation(passport, coverOrigin);
 
   return (
     <div className={isExpandedCard ? 'mx-auto max-w-4xl space-y-5 px-5 pb-8 pt-5' : 'space-y-4 px-4 pb-6 pt-3'}>
-      {/* Book Cover + Identity Card (Adapts cleanly from compact vertical to 2-column Tablet/Medium) */}
+      {/* Book Cover + Identity Card */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
-        <div className={isExpandedCard ? 'flex flex-row items-start gap-6 lg:gap-8' : 'space-y-4'}>
+        <div
+          className={
+            isExpandedCard
+              ? 'flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6 lg:gap-8'
+              : 'space-y-4'
+          }
+        >
           <div className={isExpandedCard ? 'flex flex-col items-center gap-2.5' : 'flex items-start gap-4'}>
             <BookCoverArtwork
               passport={passport}
               size={isExpandedCard ? 'large' : 'compact'}
-              forceNeutralFallback={previewFallbackCover}
+              coverOriginOverride={coverOrigin}
             />
 
             {!isExpandedCard && (
@@ -57,17 +73,29 @@ export const Screen1BookCard: React.FC<Screen1BookCardProps> = ({
               </div>
             )}
 
-            {/* Cover Provenance + Optional Neutral Fallback Verification Toggle */}
+            {/* 3-State Cover Provenance Demo Selector on Expanded Layouts */}
             {isExpandedCard && (
-              <button
-                type="button"
-                onClick={() => setPreviewFallbackCover((v) => !v)}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
-                title="Переключить вид обложки: оригинал из source.pdf или нейтральный переплёт"
+              <div
+                role="group"
+                aria-label="Демонстрация типа обложки"
+                className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
               >
-                <Eye className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                <span>{previewFallbackCover ? 'Показать обложку PDF' : 'Без обложки в PDF'}</span>
-              </button>
+                {COVER_MODES.map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => onChangeCoverOrigin(mode.id)}
+                    aria-pressed={coverOrigin === mode.id}
+                    className={`min-h-[30px] whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors ${
+                      coverOrigin === mode.id
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
 
@@ -88,19 +116,29 @@ export const Screen1BookCard: React.FC<Screen1BookCardProps> = ({
             )}
 
             {!isExpandedCard && (
-              <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
-                <span>
-                  {previewFallbackCover
-                    ? passport.cover.fallbackSubtitle
-                    : `Обложка из source.pdf · ${passport.cover.aspectRatioLabel}`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPreviewFallbackCover((v) => !v)}
-                  className="shrink-0 font-medium text-teal-800 underline underline-offset-2"
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px]">
+                <span className="text-slate-500">Вид обложки:</span>
+                <div
+                  role="group"
+                  aria-label="Демонстрация типа обложки"
+                  className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
                 >
-                  {previewFallbackCover ? 'Из PDF' : 'Без обложки'}
-                </button>
+                  {COVER_MODES.map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => onChangeCoverOrigin(mode.id)}
+                      aria-pressed={coverOrigin === mode.id}
+                      className={`min-h-[30px] whitespace-nowrap rounded-md px-2 text-[11px] font-medium transition-colors ${
+                        coverOrigin === mode.id
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -144,7 +182,7 @@ export const Screen1BookCard: React.FC<Screen1BookCardProps> = ({
         </div>
       </section>
 
-      {/* Material Completeness & G0-03 Disclosure (Auto-expanded opens 1..3 -> Compact Bar from open 4+) */}
+      {/* Material Completeness & G0-03 Disclosure (Invariant to Cover Origin!) */}
       <CompletenessNoticeBanner
         quality={quality}
         bookOpenCount={bookOpenCount}
@@ -153,7 +191,7 @@ export const Screen1BookCard: React.FC<Screen1BookCardProps> = ({
         onOpenStatus={() => onNavigate('status')}
       />
 
-      {/* Concise Bibliographic Passport */}
+      {/* Concise Bibliographic Passport (including Cover Provenance row) */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <h2 className="mb-3 text-sm font-semibold text-slate-900">Библиографический паспорт</h2>
         <dl
@@ -183,12 +221,21 @@ export const Screen1BookCard: React.FC<Screen1BookCardProps> = ({
               {passport.bbk} / {passport.udk}
             </dd>
           </div>
+          <div className="flex justify-between gap-4 border-b border-slate-100 py-2 sm:col-span-2">
+            <dt className="text-slate-500">Происхождение обложки</dt>
+            <dd className="text-right font-medium text-slate-800">
+              {coverPresentation.passportOriginLabel}
+            </dd>
+          </div>
           <div className="flex justify-between gap-4 py-2 sm:col-span-2">
             <dt className="text-slate-500">Первоисточник</dt>
             <dd className="text-right text-slate-700 font-mono-num">{passport.sourcePdfName}</dd>
           </div>
         </dl>
-        <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          {coverPresentation.provenanceNote.replace(/\.$/, '')}. Отсутствие оригинальной обложки не считается дефектом содержания и не снижает полноту книги ({quality.assessedCompletenessPct}%).
+        </p>
+        <p className="mt-2 border-t border-slate-100 pt-2.5 text-[11px] leading-relaxed text-slate-500">
           {passport.demoDisclaimer}
         </p>
       </section>

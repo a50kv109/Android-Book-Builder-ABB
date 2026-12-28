@@ -11,6 +11,7 @@ import {
   PanelLeft,
   Play,
   PlusCircle,
+  RefreshCw,
   RotateCcw,
   Search,
   ShieldAlert,
@@ -23,6 +24,7 @@ import {
   BookOpeningState,
   BookmarkEntry,
   BookPage,
+  CoverOrigin,
   LayoutOverride,
   ReaderTheme,
   ReadingHistoryEntry,
@@ -38,7 +40,12 @@ import {
   resolveWarningExpanded,
   setWarningManualExpanded,
 } from './prototype/openingPolicy';
-import { getLayoutCapabilities, resolveLayoutMode } from './prototype/adaptiveLayout';
+import {
+  getLayoutCapabilities,
+  isNarrowViewportForTablet,
+  normalizeLayoutOverride,
+  resolveLayoutMode,
+} from './prototype/adaptiveLayout';
 import { Screen1BookCard } from './components/Screen1BookCard';
 import { Screen2Reader } from './components/Screen2Reader';
 import { Screen3Toc } from './components/Screen3Toc';
@@ -47,6 +54,7 @@ import { Screen5PdfViewer } from './components/Screen5PdfViewer';
 import { Screen6Bookmarks } from './components/Screen6Bookmarks';
 import { Screen7BookStatus } from './components/Screen7BookStatus';
 import { DemoCompanionPanel } from './components/DemoCompanionPanel';
+import { LayoutModeSwitcher } from './components/LayoutModeSwitcher';
 
 const STORAGE_KEY = 'abb-reader-concept-v2';
 const MATERIAL_SIGNATURE = computeMaterialStateSignature(DEMO_BOOK.quality);
@@ -67,6 +75,8 @@ interface PersistedReaderState {
   };
   openingState: BookOpeningState;
   layoutOverride: LayoutOverride;
+  coverOrigin: CoverOrigin;
+  simulatedMaterialUpdated: boolean;
   tabletSideTab: TabletSideTab;
   tabletSidebarOpen: boolean;
   tabletSplitPdf: boolean;
@@ -110,6 +120,8 @@ function loadInitialStateAndBootSession(): PersistedReaderState {
     lastPosition: DEFAULT_LAST_POSITION,
     openingState: createInitialOpeningState(MATERIAL_SIGNATURE),
     layoutOverride: 'auto',
+    coverOrigin: 'ORIGINAL_COVER',
+    simulatedMaterialUpdated: false,
     tabletSideTab: 'toc',
     tabletSidebarOpen: true,
     tabletSplitPdf: false,
@@ -119,6 +131,12 @@ function loadInitialStateAndBootSession(): PersistedReaderState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedReaderState>;
+      const safeCoverOrigin: CoverOrigin =
+        parsed.coverOrigin === 'GENERATED_COVER' ||
+        parsed.coverOrigin === 'NO_COVER' ||
+        parsed.coverOrigin === 'ORIGINAL_COVER'
+          ? parsed.coverOrigin
+          : 'ORIGINAL_COVER';
       baseState = {
         activeScreen: parsed.activeScreen ?? 'card',
         currentPrintedPage: parsed.currentPrintedPage ?? 14,
@@ -129,7 +147,9 @@ function loadInitialStateAndBootSession(): PersistedReaderState {
         history: Array.isArray(parsed.history) ? parsed.history : INITIAL_HISTORY,
         lastPosition: parsed.lastPosition ?? DEFAULT_LAST_POSITION,
         openingState: parsed.openingState ?? createInitialOpeningState(MATERIAL_SIGNATURE),
-        layoutOverride: parsed.layoutOverride ?? 'auto',
+        layoutOverride: normalizeLayoutOverride(parsed.layoutOverride),
+        coverOrigin: safeCoverOrigin,
+        simulatedMaterialUpdated: Boolean(parsed.simulatedMaterialUpdated),
         tabletSideTab: parsed.tabletSideTab ?? 'toc',
         tabletSidebarOpen: parsed.tabletSidebarOpen ?? true,
         tabletSplitPdf: parsed.tabletSplitPdf ?? false,
@@ -139,7 +159,11 @@ function loadInitialStateAndBootSession(): PersistedReaderState {
     // Fallback to clean initial state if storage is unavailable
   }
 
-  const bootedOpeningState = applyBookOpen(baseState.openingState, MATERIAL_SIGNATURE);
+  const effectiveQuality = baseState.simulatedMaterialUpdated
+    ? { ...DEMO_BOOK.quality, assessedCompletenessPct: 79, processedPages: 147, physicallyMissingPages: 27 }
+    : DEMO_BOOK.quality;
+  const effectiveSig = computeMaterialStateSignature(effectiveQuality);
+  const bootedOpeningState = applyBookOpen(baseState.openingState, effectiveSig);
   const resolved: PersistedReaderState = {
     ...baseState,
     openingState: bootedOpeningState,
@@ -187,8 +211,13 @@ export default function App() {
 
   const [openingState, setOpeningState] = useState<BookOpeningState>(initial.openingState);
   const [layoutOverride, setLayoutOverride] = useState<LayoutOverride>(initial.layoutOverride);
+  const [coverOrigin, setCoverOrigin] = useState<CoverOrigin>(initial.coverOrigin);
+  const [simulatedMaterialUpdated, setSimulatedMaterialUpdated] = useState<boolean>(
+    initial.simulatedMaterialUpdated
+  );
   const [tabletSideTab, setTabletSideTab] = useState<TabletSideTab>(initial.tabletSideTab);
   const [tabletSidebarOpen, setTabletSidebarOpen] = useState<boolean>(initial.tabletSidebarOpen);
+  const [narrowTabletDrawerOpen, setNarrowTabletDrawerOpen] = useState<boolean>(false);
   const [tabletSplitPdf, setTabletSplitPdf] = useState<boolean>(initial.tabletSplitPdf);
   const [intermediateDrawerOpen, setIntermediateDrawerOpen] = useState<boolean>(false);
 
@@ -201,11 +230,15 @@ export default function App() {
   const [tabletScenarioPopoverOpen, setTabletScenarioPopoverOpen] = useState(false);
 
   useEffect(() => {
-    const handleResize = () => {
+    const handleViewportUpdate = () => {
       setViewportWidth(window.innerWidth);
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('resize', handleViewportUpdate);
+    window.addEventListener('orientationchange', handleViewportUpdate);
+    return () => {
+      window.removeEventListener('resize', handleViewportUpdate);
+      window.removeEventListener('orientationchange', handleViewportUpdate);
+    };
   }, []);
 
   useEffect(() => {
@@ -221,6 +254,8 @@ export default function App() {
         lastPosition,
         openingState,
         layoutOverride,
+        coverOrigin,
+        simulatedMaterialUpdated,
         tabletSideTab,
         tabletSidebarOpen,
         tabletSplitPdf,
@@ -241,20 +276,50 @@ export default function App() {
     lastPosition,
     openingState,
     layoutOverride,
+    coverOrigin,
+    simulatedMaterialUpdated,
     tabletSideTab,
     tabletSidebarOpen,
     tabletSplitPdf,
   ]);
+
+  const activeQuality = useMemo(() => {
+    if (!simulatedMaterialUpdated) {
+      return DEMO_BOOK.quality;
+    }
+    return {
+      ...DEMO_BOOK.quality,
+      assessedCompletenessPct: 79,
+      processedPages: 147,
+      physicallyMissingPages: 27,
+      methodCalibrationNote:
+        'Обновлённое издание пакета (79% ≤ 80% по G0-03): добавлено 9 ранее утраченных страниц. Из-за изменения состояния материала предупреждение автоматически раскрыто снова (ABB-D10).',
+    };
+  }, [simulatedMaterialUpdated]);
+
+  const activeBook = useMemo(
+    () => ({
+      ...DEMO_BOOK,
+      quality: activeQuality,
+    }),
+    [activeQuality]
+  );
+
+  const activeMaterialSignature = useMemo(
+    () => computeMaterialStateSignature(activeQuality),
+    [activeQuality]
+  );
 
   const layoutMode = useMemo(
     () => resolveLayoutMode(viewportWidth, layoutOverride),
     [viewportWidth, layoutOverride]
   );
   const capabilities = useMemo(() => getLayoutCapabilities(layoutMode), [layoutMode]);
+  const isNarrowTablet = isNarrowViewportForTablet(viewportWidth);
 
   const isWarningExpanded = useMemo(
-    () => resolveWarningExpanded(openingState, MATERIAL_SIGNATURE),
-    [openingState]
+    () => resolveWarningExpanded(openingState, activeMaterialSignature),
+    [openingState, activeMaterialSignature]
   );
 
   const currentPageObj: BookPage = useMemo(() => {
@@ -272,7 +337,11 @@ export default function App() {
   const navigateToScreen = (next: ScreenId) => {
     if (capabilities.hasPersistentSidebar && (next === 'toc' || next === 'search' || next === 'bookmarks')) {
       setTabletSideTab(next);
-      setTabletSidebarOpen(true);
+      if (isNarrowTablet) {
+        setNarrowTabletDrawerOpen(true);
+      } else {
+        setTabletSidebarOpen(true);
+      }
       setTabletScenarioPopoverOpen(false);
       // Keep main reading area focused on book if coming from TOC/Search/Bookmarks
       if (activeScreen === 'card') {
@@ -360,7 +429,14 @@ export default function App() {
   };
 
   const handleSimulateNextBookOpen = () => {
-    setOpeningState((prev) => applyBookOpen(prev, MATERIAL_SIGNATURE));
+    setOpeningState((prev) => applyBookOpen(prev, activeMaterialSignature));
+    setActiveScreen('card');
+    setMobileScenarioDrawerOpen(false);
+    setTabletScenarioPopoverOpen(false);
+  };
+
+  const handleToggleSimulatedMaterialUpdate = () => {
+    setSimulatedMaterialUpdated((prev) => !prev);
     setActiveScreen('card');
     setMobileScenarioDrawerOpen(false);
     setTabletScenarioPopoverOpen(false);
@@ -446,8 +522,11 @@ export default function App() {
     setLastPosition(DEFAULT_LAST_POSITION);
     setOpeningState(freshOpening);
     setLayoutOverride('auto');
+    setCoverOrigin('ORIGINAL_COVER');
+    setSimulatedMaterialUpdated(false);
     setTabletSideTab('toc');
     setTabletSidebarOpen(true);
+    setNarrowTabletDrawerOpen(false);
     setTabletSplitPdf(false);
     setSearchQuery('');
     setSearchSourceFilter('all');
@@ -510,11 +589,13 @@ export default function App() {
     if (activeScreen === 'card') {
       return (
         <Screen1BookCard
-          book={DEMO_BOOK}
+          book={activeBook}
           lastPrintedPage={lastPosition.printedPage}
           layoutMode={layoutMode}
           bookOpenCount={openingState.bookOpenCount}
           isWarningExpanded={isWarningExpanded}
+          coverOrigin={coverOrigin}
+          onChangeCoverOrigin={setCoverOrigin}
           onToggleWarningExpanded={handleToggleWarningExpanded}
           onContinueReading={() => openReaderPage(lastPosition.printedPage, 'Карточка книги')}
           onNavigate={navigateToScreen}
@@ -642,7 +723,7 @@ export default function App() {
     return (
       <div className={layoutMode !== 'smartphone' ? 'mx-auto max-w-4xl' : ''}>
         <Screen7BookStatus
-          quality={DEMO_BOOK.quality}
+          quality={activeQuality}
           onOpenReaderPage={openReaderPage}
           onOpenPdfPage={(pdf) => openPdfPage(pdf)}
         />
@@ -652,37 +733,57 @@ export default function App() {
 
   /* ============================================================================
    * TABLET ADAPTIVE LAYOUT (>= 1024px in Auto, OR forced Tablet Override)
+   * Adapts cleanly even in narrow windows (< 820px) without overflow or squeezing.
    * ============================================================================ */
   if (layoutMode === 'tablet') {
+    const sidebarActive = isNarrowTablet ? narrowTabletDrawerOpen : tabletSidebarOpen;
+
     return (
-      <div className="min-h-screen bg-[#E9ECE6] p-2 sm:p-4 lg:p-5 text-slate-900">
+      <div
+        className={
+          isNarrowTablet
+            ? 'min-h-screen bg-[#E9ECE6] text-slate-900'
+            : 'min-h-screen bg-[#E9ECE6] p-2 text-slate-900 sm:p-4 lg:p-5'
+        }
+      >
         <section
           aria-label="Планшетный интерфейс книги ABB Adaptive Reader"
           data-layout-mode="tablet"
-          className="relative mx-auto flex h-[calc(100vh-1rem)] sm:h-[calc(100vh-2.5rem)] min-h-[640px] max-w-[1380px] flex-col overflow-hidden rounded-[24px] border border-slate-300 bg-[#F8FAFC] shadow-xl"
+          data-narrow-tablet={isNarrowTablet ? 'true' : 'false'}
+          className={
+            isNarrowTablet
+              ? 'relative mx-auto flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F8FAFC]'
+              : 'relative mx-auto flex h-[calc(100vh-1rem)] min-h-[640px] max-w-[1380px] flex-col overflow-hidden rounded-[24px] border border-slate-300 bg-[#F8FAFC] shadow-xl sm:h-[calc(100vh-2.5rem)]'
+          }
         >
-          {/* Tablet Workspace Top Bar (56px) */}
-          <header className="flex h-[56px] shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3.5">
-            <div className="flex min-w-0 items-center gap-2">
+          {/* Tablet Workspace Top Bar (wraps gracefully on narrow windows with zero horizontal clipping) */}
+          <header className="flex min-h-[54px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 py-1.5 sm:px-3.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                onClick={() => setTabletSidebarOpen((o) => !o)}
-                aria-pressed={tabletSidebarOpen}
-                aria-label={tabletSidebarOpen ? 'Скрыть боковую панель' : 'Показать боковую панель'}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
-                  tabletSidebarOpen
+                onClick={() => {
+                  if (isNarrowTablet) {
+                    setNarrowTabletDrawerOpen((o) => !o);
+                  } else {
+                    setTabletSidebarOpen((o) => !o);
+                  }
+                }}
+                aria-pressed={sidebarActive}
+                aria-label={sidebarActive ? 'Скрыть боковую панель' : 'Показать боковую панель'}
+                className={`flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors sm:px-2.5 ${
+                  sidebarActive
                     ? 'border-teal-700/30 bg-teal-50 text-teal-900'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <PanelLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="hidden xl:inline">Навигатор</span>
+                <span className={isNarrowTablet ? 'inline' : 'hidden xl:inline'}>Навигатор</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => navigateToScreen('card')}
-                className={`min-h-[38px] truncate rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                   activeScreen === 'card'
                     ? 'bg-teal-800 text-white'
                     : 'text-slate-900 hover:bg-slate-100'
@@ -694,7 +795,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateToScreen('reader')}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                className={`flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                   activeScreen === 'reader'
                     ? 'bg-teal-800 text-white'
                     : 'text-slate-700 hover:bg-slate-100'
@@ -708,18 +809,18 @@ export default function App() {
                 type="button"
                 onClick={handleToggleSplitPdf}
                 aria-pressed={tabletSplitPdf && activeScreen === 'reader'}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                className={`flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors ${
                   tabletSplitPdf && activeScreen === 'reader'
                     ? 'border-teal-800 bg-teal-50 text-teal-950'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Текст + PDF рядом</span>
+                <span>{isNarrowTablet ? 'Текст + PDF' : 'Текст + PDF рядом'}</span>
               </button>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {/* Opening Counter + Simulate +1 */}
               <div className="flex items-center overflow-hidden rounded-lg border border-amber-300/80 bg-amber-50/70 text-[11px]">
                 <span className="px-2 py-1 font-medium text-amber-950 font-mono-num">
@@ -730,54 +831,34 @@ export default function App() {
                   onClick={handleSimulateNextBookOpen}
                   title="Смоделировать следующее открытие книги (+1)"
                   aria-label="Следующее открытие книги (+1)"
-                  className="flex min-h-[34px] items-center gap-1 border-l border-amber-300/80 bg-white/80 px-2 font-semibold text-amber-950 hover:bg-amber-100/80"
+                  className="flex min-h-[32px] items-center gap-1 border-l border-amber-300/80 bg-white/80 px-2 font-semibold text-amber-950 hover:bg-amber-100/80"
                 >
                   <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>+1 откр.</span>
                 </button>
               </div>
 
-              {/* Layout Mode Preview Switcher */}
-              <div
-                className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
-                role="group"
-                aria-label="Переключатель макета"
-              >
-                {(
-                  [
-                    { id: 'auto', label: 'Авто' },
-                    { id: 'smartphone', label: 'Смартфон', icon: Smartphone },
-                    { id: 'tablet', label: 'Планшет', icon: Monitor },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setLayoutOverride(opt.id)}
-                    className={`min-h-[32px] rounded-md px-2 text-[11px] font-medium transition-colors ${
-                      layoutOverride === opt.id
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              {/* Permanent Layout Mode Switcher */}
+              <LayoutModeSwitcher
+                layoutOverride={layoutOverride}
+                resolvedLayoutMode={layoutMode}
+                onChange={setLayoutOverride}
+                compact={true}
+              />
 
-              {/* Book Status 74% */}
+              {/* Book Status % */}
               <button
                 type="button"
                 onClick={() => navigateToScreen('status')}
-                aria-label="Состояние и полнота книги 74%"
-                className={`flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold font-mono-num transition-colors ${
+                aria-label={`Состояние и полнота книги ${activeQuality.assessedCompletenessPct}%`}
+                className={`flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-xs font-semibold font-mono-num transition-colors ${
                   activeScreen === 'status'
                     ? 'bg-amber-700 text-white'
                     : 'bg-amber-100/80 text-amber-950 hover:bg-amber-200/80'
                 }`}
               >
                 <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>74%</span>
+                <span>{activeQuality.assessedCompletenessPct}%</span>
               </button>
 
               {/* Compact Scenarios & Reset Popover */}
@@ -786,7 +867,7 @@ export default function App() {
                 onClick={() => setTabletScenarioPopoverOpen((v) => !v)}
                 aria-expanded={tabletScenarioPopoverOpen}
                 aria-label="Сценарии проверки"
-                className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 <Play className="h-3.5 w-3.5 text-teal-800" aria-hidden="true" />
                 <span>Сценарии</span>
@@ -797,7 +878,7 @@ export default function App() {
           {/* Scenarios Popover in Tablet Mode */}
           {tabletScenarioPopoverOpen && (
             <div
-              className="absolute right-4 top-[62px] z-40 w-80 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
+              className="absolute right-3 top-[60px] z-40 w-[calc(100%-1.5rem)] max-w-80 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
               role="dialog"
               aria-label="Сценарии и сброс прототипа"
             >
@@ -828,6 +909,18 @@ export default function App() {
                 <Play className="h-3.5 w-3.5 shrink-0 text-lime-800" />
                 <span>Сценарий 2: Восстановление G0-01</span>
               </button>
+              <button
+                type="button"
+                onClick={handleToggleSimulatedMaterialUpdate}
+                className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-amber-300 bg-amber-50/70 px-3 py-2 text-left text-xs font-medium text-amber-950 hover:bg-amber-100/70"
+              >
+                <RefreshCw className="h-3.5 w-3.5 shrink-0 text-amber-800" />
+                <span>
+                  {simulatedMaterialUpdated
+                    ? 'Вернуть материал 74%'
+                    : 'Обновить материал (74% → 79%)'}
+                </span>
+              </button>
               <div className="flex items-center justify-between border-t border-slate-100 pt-2">
                 <button
                   type="button"
@@ -848,9 +941,9 @@ export default function App() {
             </div>
           )}
 
-          {/* Tablet Body: Collapsible Left Sidebar + Main Reading Canvas */}
+          {/* Tablet Body: Persistent Left Sidebar on wide viewports, or non-crushing Drawer on narrow windows */}
           <div className="flex min-h-0 flex-1 overflow-hidden">
-            {tabletSidebarOpen && (
+            {!isNarrowTablet && tabletSidebarOpen && (
               <aside
                 aria-label="Боковая панель навигации по книге"
                 className="flex w-[320px] shrink-0 flex-col border-r border-slate-200 bg-white lg:w-[350px]"
@@ -892,6 +985,60 @@ export default function App() {
 
             <main className="min-w-0 flex-1 overflow-y-auto">{renderActiveScreen()}</main>
           </div>
+
+          {isNarrowTablet && narrowTabletDrawerOpen && (
+            <div
+              className="fixed inset-0 z-50 flex bg-slate-950/45"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Боковая панель навигации"
+            >
+              <div className="flex h-full w-80 max-w-[85vw] flex-col bg-white shadow-2xl">
+                <div className="flex h-[52px] items-center justify-between border-b border-slate-200 px-3">
+                  <span className="text-xs font-semibold text-slate-900">Навигатор планшета</span>
+                  <button
+                    type="button"
+                    onClick={() => setNarrowTabletDrawerOpen(false)}
+                    aria-label="Закрыть боковую панель"
+                    className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-1 border-b border-slate-200 bg-slate-50 p-1.5">
+                  {(
+                    [
+                      { id: 'toc', label: 'Оглавл.' },
+                      { id: 'search', label: 'Поиск' },
+                      { id: 'bookmarks', label: 'Закладки' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setTabletSideTab(tab.id)}
+                      className={`min-h-[34px] rounded-lg px-2 text-xs font-medium ${
+                        tabletSideTab === tab.id
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {renderSharedSidePanelContent(tabletSideTab)}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Закрыть подложку"
+                onClick={() => setNarrowTabletDrawerOpen(false)}
+                className="flex-1"
+              />
+            </div>
+          )}
         </section>
       </div>
     );
@@ -952,7 +1099,9 @@ export default function App() {
 
               <div className="min-w-0 pl-1">
                 <h1 className="truncate text-sm font-semibold text-slate-900">
-                  {SCREEN_TITLES[activeScreen]}
+                  {activeScreen === 'status'
+                    ? `Состояние книги · ${activeQuality.assessedCompletenessPct}%`
+                    : SCREEN_TITLES[activeScreen]}
                 </h1>
               </div>
             </div>
@@ -976,8 +1125,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateToScreen('status')}
-                aria-label="Состояние и полнота книги 74%"
-                title="Состояние книги (G0-03: 74%)"
+                aria-label={`Состояние и полнота книги ${activeQuality.assessedCompletenessPct}%`}
+                title={`Состояние книги (G0-03: ${activeQuality.assessedCompletenessPct}%)`}
                 className={`flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs font-semibold font-mono-num transition-colors ${
                   activeScreen === 'status'
                     ? 'bg-amber-700 text-white'
@@ -985,14 +1134,14 @@ export default function App() {
                 }`}
               >
                 <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>74%</span>
+                <span>{activeQuality.assessedCompletenessPct}%</span>
               </button>
 
               {!isForcedPhoneOnDesktop && (
                 <button
                   type="button"
                   onClick={() => setMobileScenarioDrawerOpen(true)}
-                  aria-label="Сценарии и макет"
+                  aria-label="Сценарии и открытия"
                   className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-slate-200 text-teal-800 hover:bg-slate-50"
                 >
                   <Play className="h-4 w-4" />
@@ -1001,8 +1150,23 @@ export default function App() {
             </div>
           </header>
 
-          {/* Scrollable Active Screen Canvas */}
-          <main className="flex-1 overflow-y-auto">{renderActiveScreen()}</main>
+          {/* Scrollable Active Screen Canvas with Permanent Layout Mode Switcher */}
+          <main className="flex-1 overflow-y-auto">
+            {!isForcedPhoneOnDesktop && (
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 py-2">
+                <LayoutModeSwitcher
+                  layoutOverride={layoutOverride}
+                  resolvedLayoutMode={layoutMode}
+                  onChange={setLayoutOverride}
+                  compact={true}
+                />
+                <span className="shrink-0 text-[11px] font-medium text-slate-500 font-mono-num">
+                  Откр. №{openingState.bookOpenCount}
+                </span>
+              </div>
+            )}
+            {renderActiveScreen()}
+          </main>
 
           {/* Material 3 Bottom Navigation Bar (60px, Thumb Zone) */}
           <nav
@@ -1113,47 +1277,44 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Book Open Counter Control */}
-                <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs">
-                  <span className="font-semibold text-amber-950 font-mono-num">
-                    Открытие № {openingState.bookOpenCount}
-                  </span>
+                {/* Book Open Counter & Material Update Tester */}
+                <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-amber-950 font-mono-num">
+                      Открытие № {openingState.bookOpenCount}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSimulateNextBookOpen}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 text-xs font-semibold text-amber-950"
+                    >
+                      <PlusCircle className="h-3.5 w-3.5" />
+                      <span>+1 открытие</span>
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    onClick={handleSimulateNextBookOpen}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 text-xs font-semibold text-amber-950"
+                    onClick={handleToggleSimulatedMaterialUpdate}
+                    className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg border border-teal-700/30 bg-white px-2.5 text-[11px] font-medium text-teal-900"
                   >
-                    <PlusCircle className="h-3.5 w-3.5" />
-                    <span>+1 открытие</span>
+                    <RefreshCw className="h-3 w-3" />
+                    <span>
+                      {simulatedMaterialUpdated
+                        ? 'Вернуть материал 74%'
+                        : 'Обновить материал (74% → 79%)'}
+                    </span>
                   </button>
                 </div>
 
                 {/* Layout Switcher */}
-                <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
-                  {(
-                    [
-                      { id: 'auto', label: 'Авто' },
-                      { id: 'smartphone', label: 'Смартфон' },
-                      { id: 'tablet', label: 'Планшет' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setLayoutOverride(opt.id);
-                        setMobileScenarioDrawerOpen(false);
-                      }}
-                      className={`min-h-[34px] rounded-lg text-xs font-medium ${
-                        layoutOverride === opt.id
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
+                <LayoutModeSwitcher
+                  layoutOverride={layoutOverride}
+                  resolvedLayoutMode={layoutMode}
+                  onChange={(next) => {
+                    setLayoutOverride(next);
+                    setMobileScenarioDrawerOpen(false);
+                  }}
+                />
 
                 <div className="space-y-2">
                   <button
@@ -1220,10 +1381,12 @@ export default function App() {
               activeScreen={activeScreen}
               bookOpenCount={openingState.bookOpenCount}
               isWarningExpanded={isWarningExpanded}
+              simulatedMaterialUpdated={simulatedMaterialUpdated}
               layoutOverride={layoutOverride}
               resolvedLayoutMode={layoutMode}
               onChangeLayoutOverride={setLayoutOverride}
               onSimulateNextBookOpen={handleSimulateNextBookOpen}
+              onToggleSimulatedMaterialUpdate={handleToggleSimulatedMaterialUpdate}
               onSelectScreen={navigateToScreen}
               onRunScenarioSearch={handleRunScenarioSearch}
               onRunScenarioReconstruction={handleRunScenarioReconstruction}

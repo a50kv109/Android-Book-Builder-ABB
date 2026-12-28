@@ -62,9 +62,9 @@ ABB — **не универсальная «читалка»** и **не инс�
 | [`docs/02_ARCHITECTURE/`](./docs/02_ARCHITECTURE/02_MACHINE_ARCHITECTURE.md) | Архитектура станка, внутренняя модель `Book IR`, сравнение стеков, модель шаблонов |
 | [`docs/03_BOOKPACKAGE_CONTRACT/`](./docs/03_BOOKPACKAGE_CONTRACT/13_PRODUCTION_BOOKPACKAGE_REQUIRED_CONTENT.md) | Входной контракт `.bpkg`, спецификация `V1` (`rev. 2`), аудит согласованности `18_` и требования `19_` |
 | [`docs/04_BOOK_CLASSIFICATION/`](./docs/04_BOOK_CLASSIFICATION/14_BOOK_CLASSIFICATION_AND_PROFILING.md) | **Классификация и профилирование изданий** (тип, область, ББК/УДК на реальном примере) |
-| [`docs/05_ANDROID_APPLICATION/`](./docs/05_ANDROID_APPLICATION/05_ANDROID_APP_SPEC.md) | Спецификация Android-приложения (`05_`) и адаптивная дизайн-система [`ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md`](./docs/05_ANDROID_APPLICATION/ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md) (`ABB-D10` / `UI-Adaptive-01b`) |
+| [`docs/05_ANDROID_APPLICATION/`](./docs/05_ANDROID_APPLICATION/05_ANDROID_APP_SPEC.md) | Спецификация Android-приложения (`05_`) и адаптивная дизайн-система [`ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md`](./docs/05_ANDROID_APPLICATION/ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md) (`ABB-D10` / `UI-Adaptive-01b` / `ABB-D11-Proposal`) |
 | [`ABB_INPUT_PACKAGE_SPECIFICATION.md`](./ABB_INPUT_PACKAGE_SPECIFICATION.md) · [`ABB_HUMAN_PREPARATION_GUIDE.md`](./ABB_HUMAN_PREPARATION_GUIDE.md) · [`ABB_AGENT_INPUT_PROTOCOL.md`](./ABB_AGENT_INPUT_PROTOCOL.md) | **Входной стандарт ABB (`ABB-D09` / `PROPOSED`):** требования к полуфабрикату `.bpkg`, гайд для человека и протокол агента |
-| [`ABB_PREFLIGHT_VALIDATION_SPEC.md`](./ABB_PREFLIGHT_VALIDATION_SPEC.md) · [`ABB_INPUT_DIAGNOSTIC_REPORT.md`](./ABB_INPUT_DIAGNOSTIC_REPORT.md) | Предполётная проверка категорий `A/B/C/D` и формат диагностического отчёта (`ABB-D09` / `Input-Std-01b`) |
+| [`ABB_PREFLIGHT_VALIDATION_SPEC.md`](./ABB_PREFLIGHT_VALIDATION_SPEC.md) · [`ABB_INPUT_DIAGNOSTIC_REPORT.md`](./ABB_INPUT_DIAGNOSTIC_REPORT.md) | Предполётная проверка категорий `A/B/C/D`, 4 исхода уровня 1 и двухуровневое решение выпуска (`ABB-D09` / `Input-Std-01b`) |
 | [`docs/06_BUILD_PIPELINE/`](./docs/06_BUILD_PIPELINE/06_BUILD_PIPELINE_ARCHITECTURE.md) | 9 стадий конвейера сборки, коды ошибок и отчёт обратной связи для BRN |
 | [`docs/07_COMPATIBILITY/`](./docs/07_COMPATIBILITY/09_BRN_TO_ABB_COMPATIBILITY_MATRIX.md) | Историческая матрица совместимости BRN (`e985fce`) → ABB по 20 функциям |
 | [`docs/08_GAPS_AND_PROPOSALS/`](./docs/08_GAPS_AND_PROPOSALS/10_BRN_GAPS_AND_PROPOSALS.md) | Реестр пробелов `GAP-01..GAP-21`, аудит `BNE` (`15_`), опросник [`ABB_GATE_0_OWNER_DECISIONS.md`](./docs/08_GAPS_AND_PROPOSALS/ABB_GATE_0_OWNER_DECISIONS.md), матрица конфликтов |
@@ -75,7 +75,7 @@ ABB — **не универсальная «читалка»** и **не инс�
 ## 7. Утверждённые и открытые решения
 
 - **Утверждены владельцем (`APPROVED BY OWNER`):** `ABB-D01..D05`, **`ABB-D06` (`G0-01`)**, **`ABB-D07` (`G0-02`)**, **`ABB-D08` (`G0-03`)**, **`ABB-D09` (4 категории входного контроля `A/B/C/D`, 4 исхода и двойной отчёт Человек + Агент)**, **`ABB-D10` (3 класса экранов, смартфон — базовая опора, планшет — расширенная основа, правило 3 открытий и повторное раскрытие предупреждения)** и унаследованные инварианты BRN `A1–A9`, `D-04..D06`.
-- **Ожидают решения владельца (`Gate 0..4` — см. [`ABB_OPEN_QUESTIONS.md`](./ABB_OPEN_QUESTIONS.md)):** контрактные развилки `G0-01b`, `G0-02b`, `G0-04..G0-17`, калибровка метрики **`G0-03`** (`Gate 3`), рекомендация **`Book Search Core v1.0`** (`G0-06`/`OD-03`), **`BNE`**, технические детали **`Input-Std-01b`** (формат `preflight-report.json`) и **`UI-Adaptive-01b`** (Android `dp`-пороги ≠ `CSS px` прототипа, lifecycle-событие открытия книги), а также реализационные выборы `OD-01`, `OD-02`, `OD-04`, `OD-05`.
+- **Ожидают решения владельца (`Gate 0..4` / `PROPOSED` — см. [`ABB_OPEN_QUESTIONS.md`](./ABB_OPEN_QUESTIONS.md)):** контрактные развилки `G0-01b`, `G0-02b`, `G0-04..G0-17`, калибровка метрики **`G0-03`** (`Gate 3`), рекомендация **`Book Search Core v1.0`** (`G0-06`/`OD-03`), **`BNE`**, предложения **`ABB-D11-Proposal` (`Cover-Prov-01`)**, **`PROP-11`** (постоянный переключатель раскладки), **`PROP-13`** (двухуровневая модель решений в `Input-Std-01b` + формат `preflight-report.json`), **`UI-Adaptive-01b`** (Android `dp`-пороги ≠ `CSS px` прототипа, lifecycle-событие открытия книги), а также реализационные выборы `OD-01`, `OD-02`, `OD-04`, `OD-05`.
 
 ## 8. Ключевые пробелы, обнаруженные в BRN (`e985fce`)
 
@@ -90,7 +90,7 @@ ABB — **не универсальная «читалка»** и **не инс�
 
 ## 9. Текущий этап проекта
 
-- **Этап:** утверждены решения владельца `ABB-D08` (`G0-03`), `ABB-D09` (принципы Входного стандарта) и `ABB-D10` (принципы адаптивного UI и политики предупреждения); в `src/` размещён адаптивный веб-прототип интерфейса **`ABB Reader UI Concept 2.0`**, а технические детали реализации остаются в проработке (`PROPOSED / OPEN`).
+- **Этап:** утверждены решения владельца `ABB-D08` (`G0-03`), `ABB-D09` (принципы Входного стандарта) и `ABB-D10` (принципы адаптивного UI и политики предупреждения); в `src/` размещён адаптивный веб-прототип интерфейса **`ABB Reader UI Concept 2.1`** (постоянный переключатель раскладки, 3 состояния происхождения обложки, демонстрация политики предупреждений и привязка согласия к версии пакета/отчёту), а новые предложения (`ABB-D11-Proposal`, `PROP-11..13`) и технические детали реализации остаются в статусе `PROPOSED / OPEN`.
 - **Производственный код ABB / Android-приложение:** **не создавались** (`0` строк производственного кода ABB; в `src/` размещён только демонстрационный веб-концепт интерфейса без импорта `.bpkg`).
 - **Изменения в BRN и схемах `Draft rev. 2`:** **не вносились**.
 - **Следующий шаг:** принятие владельцем оставшихся решений `Gate 0` по [`ABB_OPEN_QUESTIONS.md`](./ABB_OPEN_QUESTIONS.md) и запуск фазы `ABB-0a` ([`ABB_NEXT_PHASE_ROADMAP.md`](./ABB_NEXT_PHASE_ROADMAP.md)).

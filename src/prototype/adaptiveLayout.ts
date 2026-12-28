@@ -2,6 +2,18 @@ import { LayoutMode, LayoutOverride } from './types';
 
 export const SMARTPHONE_MAX_WIDTH = 639;
 export const TABLET_MIN_WIDTH = 1024;
+export const NARROW_TABLET_ADAPTATION_WIDTH = 820;
+
+export function normalizeLayoutOverride(value: unknown): LayoutOverride {
+  if (value === 'smartphone' || value === 'tablet' || value === 'auto') {
+    return value;
+  }
+  return 'auto';
+}
+
+export function isNarrowViewportForTablet(viewportWidth: number): boolean {
+  return viewportWidth < NARROW_TABLET_ADAPTATION_WIDTH;
+}
 
 export interface LayoutCapabilities {
   mode: LayoutMode;

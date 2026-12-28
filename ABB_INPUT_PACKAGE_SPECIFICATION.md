@@ -57,7 +57,7 @@ ABB не является OCR-сканером и не реконструиру�
 
 ### 3.2. Опциональные и расширенные слои (`full` / `extended`, объявляются через `capabilities[]`)
 - `search.db` (SQLite FTS5, `STORE`, корень либо `search/search.db` — **`OPEN: G0-06, G0-11`**). По предлагаемому `G0-06` Вариант В индекс `search.db` опционален: при отсутствии ABB индексирует `content/book-source.json` самостоятельно.
-- `assets/catalog.json`, `assets/cover.<png|webp>`, `assets/images/*`, `assets/tables/*`, `assets/formulas/*` (`STORE`) — оригинальная обложка (при наличии в книге), иллюстрации и визуальные кропы.
+- `assets/catalog.json`, `assets/cover.<png|webp>`, `assets/images/*`, `assets/tables/*`, `assets/formulas/*` (`STORE`) — оригинальная обложка (при наличии в книге), иллюстрации и визуальные кропы. По предложению `ABB-D11-Proposal` (`PROPOSED`, без новых обязательных полей `.bpkg`) отсутствие обложки в `source.pdf` **никогда не считается дефектом содержания и не снижает полноту книги**: ABB отображает либо оригинал (*«Оригинальная обложка»*), либо сдержанную библиографическую обложку с пометкой *«Обложка создана для цифрового издания»*, либо нейтральный архивный макет.
 - `structures/tables.json`, `structures/formulas.json` — структурированные таблицы и формулы.
 - `provenance/source-mapping.json`, `navigation/id-aliases.json` — поэлементная трассировка и карта переименования `node_id` между версиями пакета.
 - Расширенные слои (`extended`): `content/book.md`, `provenance/corrections-summary.jsonl`, `provenance/sources/*.pdf`, `reports/quality-report.json`, опциональные диагностические отчёты `reports/pqa-report.json` (**`OPEN: G0-12`**) и маркеры `x_brn_continuity_break` / `x_brn_ai_proposals` (**`OPEN: G0-13`**).

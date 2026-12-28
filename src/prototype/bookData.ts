@@ -19,11 +19,16 @@ export const DEMO_BOOK: DemoBook = {
     sourcePdfName: 'source.pdf (STORE, 1962 скан)',
     sourcePdfHashShort: 'sha256:8f41c2e9…b014d3',
     cover: {
+      origin: 'ORIGINAL_COVER',
       hasOriginalPdfCover: true,
       aspectRatioLabel: '3:4 (оригинальные пропорции)',
       sourcePdfPage: 1,
       styleVariant: 'archival_cloth_teal',
-      fallbackSubtitle: 'Оригинальная обложка в файле source.pdf отсутствует · нейтральный архивный переплёт',
+      thematicMotif: 'Схема электрических цепей и синусоидальная осциллограмма',
+      provenanceSummary:
+        'Извлечена из стр. 1 оригинального source.pdf без художественной переработки',
+      fallbackSubtitle:
+        'Оригинальная обложка в файле source.pdf отсутствует · нейтральный архивный макет (не влияет на полноту)',
     },
   },
   quality: {
@@ -36,6 +41,8 @@ export const DEMO_BOOK: DemoBook = {
       approvedBy: 'Редактор фонда / Владелец экземпляра',
       actorType: 'Человек (заказчик)',
       confirmedAt: '28.12.2026, 15:40',
+      boundPackageVersion: 'electro-1962-bpkg-1.0.0-rev1',
+      diagnosticReportId: 'preflight-report-2026-12-28-01',
       explicitConsentStatement:
         'Заказчик уведомлён об отсутствии страниц 47–50, 91–108, 145–158 и 12 повреждённых листах, о невозможности гарантировать непрерывную семантическую связность в этих главах и дал явное согласие на выпуск приложения.',
     },

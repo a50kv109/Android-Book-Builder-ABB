@@ -24,7 +24,9 @@
 ## 2. Обязательные разделы диагностического отчёта ABB
 
 1. **Идентификация проверки и пакета:** название книги *(если доступно)*, имя/хеш входного архива, заявленный `completeness_tier` и статус контракта (включая открытые пункты `Gate 0`, если затронуты).
-2. **Итоговый вердикт (`ADMIT` / `ADMIT_WITH_WARNINGS` / `CONSENT_REQUIRED` / `REJECT_TECHNICAL`).**
+2. **Раздельная фиксация Уровня 1 и Уровня 2 (`PROP-13`, `PROPOSED`):**
+   - исходы проверок Уровня 1 по `ABB-D09` (`REJECT_TECHNICAL` / `WARNING` / `LIMITATION` / `CONSENT_REQUIRED`);
+   - итоговое производственное решение Уровня 2 (`REJECT` / `ADMIT` / `ADMIT_WITH_WARNINGS`; до получения согласия для `CONSENT_REQUIRED` производство ожидает подтверждения).
 3. **Разделённая сводка по 4 категориям (`A` контейнер, `B` совместимость, `C` пригодность, `D` полнота `G0-03`).**
 4. **Человекочитаемое резюме (без технических терминов).**
 5. **Технические задачи на доработку для агента (`remediation_tasks[]`)** — отдельно от **вопроса согласия заказчика (`consent_request`)**.
@@ -60,7 +62,10 @@
   "report_kind": "abb_preflight_diagnostic_example",
   "status": "PROPOSED_ILLUSTRATIVE_EXAMPLE",
   "package_ref": "electro-1962-demo.bpkg",
-  "verdict": "CONSENT_REQUIRED",
+  "package_version": "electro-1962-bpkg-1.0.0-rev1",
+  "diagnostic_report_id": "preflight-report-2026-12-28-01",
+  "check_outcome_level1": "CONSENT_REQUIRED",
+  "production_decision_level2": "AWAITING_EXPLICIT_CONSENT",
   "technical_gates": {
     "A_structural": "PASS",
     "B_compatibility": "WARN",
@@ -108,7 +113,15 @@
   "remediation_tasks": [],
   "consent_admission_payload_required": {
     "policy": "G0-03",
-    "required_fields": ["approvedBy", "actorType", "confirmedAt", "explicitConsentStatement"],
+    "transition_on_consent": "CONSENT_REQUIRED -> ADMIT_WITH_WARNINGS",
+    "required_fields": [
+      "approvedBy",
+      "actorType",
+      "confirmedAt",
+      "boundPackageVersion",
+      "diagnosticReportId",
+      "explicitConsentStatement"
+    ],
     "allowed_actor_types": ["human_customer", "authorized_agent"]
   }
 }

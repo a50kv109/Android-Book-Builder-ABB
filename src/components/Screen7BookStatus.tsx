@@ -63,9 +63,28 @@ export const Screen7BookStatus: React.FC<Screen7BookStatusProps> = ({
               {quality.customerConsent.confirmedAt}
             </dd>
           </div>
+          {quality.customerConsent.boundPackageVersion && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-slate-500">Версия BPKG</dt>
+              <dd className="text-right text-slate-700 font-mono-num">
+                {quality.customerConsent.boundPackageVersion}
+              </dd>
+            </div>
+          )}
+          {quality.customerConsent.diagnosticReportId && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-slate-500">Диагностический отчёт</dt>
+              <dd className="text-right text-slate-700 font-mono-num">
+                {quality.customerConsent.diagnosticReportId}
+              </dd>
+            </div>
+          )}
         </dl>
         <p className="mt-2.5 border-t border-slate-100 pt-2.5 text-xs leading-relaxed text-slate-600">
           {quality.customerConsent.explicitConsentStatement}
+        </p>
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          Допуск к выпуску (уровень 2 — ADMIT_WITH_WARNINGS по ABB-D09 / Input-Std-01b) зафиксирован после явного согласия по результатам проверки категорий A–D (уровень 1).
         </p>
       </section>
 
