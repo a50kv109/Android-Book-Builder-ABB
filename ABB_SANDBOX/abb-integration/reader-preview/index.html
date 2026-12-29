@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ABB Sandbox — Reader Preview (BPKG v1.0.0)</title>
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --panel: #ffffff;
+        --ink: #1e2124;
+        --muted: #5d646b;
+        --border: #dcd6ca;
+        --accent: #1d4e89;
+        --warn: #b45309;
+        --rej: #991b1b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.55;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header h1 { font-size: 16px; margin: 0; }
+      .meta { font-size: 12px; color: var(--muted); }
+      .layout {
+        display: grid;
+        grid-template-columns: 290px 1fr;
+        min-height: calc(100vh - 60px);
+      }
+      aside {
+        background: var(--panel);
+        border-right: 1px solid var(--border);
+        padding: 14px;
+        overflow-y: auto;
+      }
+      main {
+        padding: 20px 28px;
+        max-width: 900px;
+      }
+      .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+      button {
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--ink);
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+      input[type="search"] {
+        width: 100%;
+        padding: 7px 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin-bottom: 10px;
+      }
+      .toc-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: none;
+        background: transparent;
+        padding: 5px 4px;
+        font-size: 13px;
+        cursor: pointer;
+        border-radius: 4px;
+      }
+      .toc-item:hover { background: #eef2f6; }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+      }
+      .block-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        background: #eef2f6;
+        color: #2c3e50;
+      }
+      .badge.REJECTED { background: #fee2e2; color: var(--rej); }
+      .badge.UNCERTAIN { background: #fef3c7; color: var(--warn); }
+      .badge.CONFIRMED { background: #dcfce7; color: #166534; }
+      .badge.RECONSTRUCTED { background: #dbeafe; color: #1e40af; }
+      .badge.LOST { background: #e5e7eb; color: #374151; }
+      img.book-fig { max-width: 100%; border: 1px solid var(--border); border-radius: 6px; margin-top: 8px; }
+      .page-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+      .notice {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #92400e;
+        padding: 10px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        margin-bottom: 14px;
+      }
+      @media (max-width: 760px) {
+        .layout { grid-template-columns: 1fr; }
+        aside { border-right: none; border-bottom: 1px solid var(--border); }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1 id="book-title">ABB Sandbox Reader Preview</h1>
+        <div class="meta" id="book-meta">Загрузка book-ir-preview.json…</div>
+      </div>
+      <div class="page-nav">
+        <button id="prev-page">← Стр.</button>
+        <span id="page-indicator" class="meta">—</span>
+        <button id="next-page">Стр. →</button>
+        <label class="meta"><input type="checkbox" id="show-rejected" /> Показывать отклонённые</label>
+      </div>
+    </header>
+    <div class="layout">
+      <aside>
+        <div class="tabs">
+          <button data-tab="toc" class="active">Оглавление</button>
+          <button data-tab="search">Поиск</button>
+          <button data-tab="bookmarks">Закладки</button>
+          <button data-tab="status">Статус</button>
+        </div>
+        <div id="sidebar-content"></div>
+      </aside>
+      <main id="main-content"></main>
+    </div>
+    <script>
+      const LS_POS = 'abb-sandbox-reading-pos';
+      const LS_BM = 'abb-sandbox-bookmarks';
+      let model = null;
+      let currentPage = 0;
+      let activeTab = 'toc';
+      let showRejected = false;
+      let searchQuery = '';
+
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function loadBookmarks() {
+        try { return JSON.parse(localStorage.getItem(LS_BM) || '[]'); } catch { return []; }
+      }
+      function saveBookmarks(list) {
+        localStorage.setItem(LS_BM, JSON.stringify(list));
+      }
+      function savePosition(pageIdx, nodeId) {
+        localStorage.setItem(LS_POS, JSON.stringify({ bookId: model.bookId, pageIndex: pageIdx, nodeId, savedAt: new Date().toISOString() }));
+      }
+      function goToPage(idx, highlightNodeId = null) {
+        currentPage = Math.max(0, Math.min(idx, model.pages.length - 1));
+        const pg = model.pages[currentPage];
+        const firstNode = highlightNodeId || (pg.blocks[0] && pg.blocks[0].nodeId) || null;
+        savePosition(currentPage, firstNode);
+        renderMain(highlightNodeId);
+        renderSidebar();
+      }
+      function flattenToc(items, depth = 0, out = []) {
+        for (const it of items) {
+          out.push({ ...it, depth });
+          if (it.children && it.children.length) flattenToc(it.children, depth + 1, out);
+        }
+        return out;
+      }
+      function renderSidebar() {
+        const box = document.getElementById('sidebar-content');
+        if (activeTab === 'toc') {
+          const flat = flattenToc(model.toc);
+          box.innerHTML = flat.length
+            ? flat.map((it) => `<button class="toc-item" style="padding-left:${8 + it.depth * 14}px" data-goto-page="${it.pageIndex}" data-goto-node="${esc(it.nodeId || '')}">${esc(it.title)} <span class="meta">(${esc(it.printedPageLabel || it.pageIndex + 1)})</span></button>`).join('')
+            : '<p class="meta">Оглавление пусто.</p>';
+        } else if (activeTab === 'search') {
+          let hitsHtml = '';
+          const q = searchQuery.trim().toLowerCase().replace(/ё/g, 'е');
+          if (q) {
+            const hits = [];
+            for (const pg of model.pages) {
+              for (const b of pg.blocks) {
+                if (!showRejected && b.reliabilityStatus === 'REJECTED') continue;
+                if (b.text.toLowerCase().replace(/ё/g, 'е').includes(q)) {
+                  hits.push(b);
+                  if (hits.length >= 40) break;
+                }
+              }
+              if (hits.length >= 40) break;
+            }
+            hitsHtml = hits.length
+              ? hits.map((h) => `<button class="toc-item" data-goto-page="${h.pageIndex}" data-goto-node="${esc(h.nodeId)}"><strong>Стр. ${esc(h.printedPageLabel || h.pageIndex + 1)}</strong> · ${esc(h.text.slice(0, 85))}…</button>`).join('')
+              : '<p class="meta">Ничего не найдено (поиск в предпросмотре работает по Book IR).</p>';
+          }
+          box.innerHTML = `<input id="search-input" type="search" placeholder="Поиск по тексту…" value="${esc(searchQuery)}" />${hitsHtml}`;
+          const inp = document.getElementById('search-input');
+          inp.focus();
+          inp.oninput = (e) => { searchQuery = e.target.value; renderSidebar(); };
+        } else if (activeTab === 'bookmarks') {
+          const list = loadBookmarks().filter((b) => b.bookId === model.bookId);
+          box.innerHTML = list.length
+            ? list.map((b, i) => `<div class="card" style="padding:8px"><button class="toc-item" data-goto-page="${b.pageIndex}" data-goto-node="${esc(b.nodeId)}">Стр. ${esc(b.printedPageLabel || b.pageIndex + 1)} · ${esc(b.excerpt)}</button><button data-del-bm="${i}">Удалить</button></div>`).join('')
+            : '<p class="meta">Закладок пока нет.</p>';
+        } else if (activeTab === 'status') {
+          const sc = model.statusCounts;
+          box.innerHTML = `
+            <div class="card" style="font-size:12px">
+              <div><strong>Вариант:</strong> ${esc(model.packageVariant)}</div>
+              <div><strong>Готовность:</strong> ${esc(model.productionReadiness)}</div>
+              <div><strong>Полнота:</strong> ${esc(model.completenessTier)}</div>
+              <div><strong>Поиск (импортёр):</strong> ${esc(model.searchMode)}</div>
+              <div><strong>Страниц / блоков:</strong> ${model.pageCount} / ${model.totalBlocks}</div>
+              <hr/>
+              <div>CONFIRMED: ${sc.CONFIRMED}</div>
+              <div>REJECTED: ${sc.REJECTED}</div>
+              <div>LOST: ${sc.LOST}</div>
+              <div>RECONSTRUCTED: ${sc.RECONSTRUCTED}</div>
+              <div>UNCERTAIN: ${sc.UNCERTAIN}</div>
+              <div>NOT_REVIEWED: ${sc.NOT_REVIEWED}</div>
+            </div>`;
+        }
+        box.querySelectorAll('[data-goto-page]').forEach((el) => {
+          el.onclick = () => goToPage(Number(el.dataset.gotoPage), el.dataset.gotoNode || null);
+        });
+        box.querySelectorAll('[data-del-bm]').forEach((el) => {
+          el.onclick = () => {
+            const list = loadBookmarks();
+            list.splice(Number(el.dataset.delBm), 1);
+            saveBookmarks(list);
+            renderSidebar();
+          };
+        });
+      }
+      function renderMain(highlightNodeId = null) {
+        const pg = model.pages[currentPage];
+        document.getElementById('page-indicator').textContent = `Стр. ${currentPage + 1} / ${model.pageCount}` + (pg.printedPageLabel ? ` (печатная: ${pg.printedPageLabel})` : '');
+        const visible = pg.blocks.filter((b) => showRejected || b.reliabilityStatus !== 'REJECTED');
+        const main = document.getElementById('main-content');
+        const blocksHtml = visible.map((b) => {
+          const isHl = highlightNodeId && b.nodeId === highlightNodeId;
+          const img = b.assetPath ? `<img class="book-fig" src="${esc(b.assetPath)}" alt="Иллюстрация ${esc(b.nodeId)}" />` : '';
+          const bbox = b.bbox ? `bbox [${b.bbox.x0.toFixed(2)}, ${b.bbox.y0.toFixed(2)}, ${b.bbox.x1.toFixed(2)}, ${b.bbox.y1.toFixed(2)}]` : 'без bbox';
+          return `<article class="card" style="${isHl ? 'border-color:#1d4e89;box-shadow:0 0 0 2px #dbeafe' : ''}">
+            <div class="block-head">
+              <span>${esc(b.kind)} · <code>${esc(b.nodeId)}</code> · ${esc(bbox)}</span>
+              <span>
+                <span class="badge ${esc(b.reliabilityStatus)}">${esc(b.reliabilityStatus)}</span>
+                <button data-bm-node="${esc(b.nodeId)}">В закладки</button>
+              </span>
+            </div>
+            <div>${b.kind === 'heading' ? `<strong>${esc(b.text)}</strong>` : esc(b.text)}</div>
+            ${img}
+          </article>`;
+        }).join('');
+        main.innerHTML = `<div class="notice">${esc(model.disclaimer)}</div>` + (blocksHtml || '<p class="meta">На странице нет отображаемых блоков.</p>');
+        main.querySelectorAll('[data-bm-node]').forEach((btn) => {
+          btn.onclick = () => {
+            const blk = pg.blocks.find((x) => x.nodeId === btn.dataset.bmNode);
+            if (!blk) return;
+            const list = loadBookmarks();
+            list.push({ bookId: model.bookId, nodeId: blk.nodeId, pageIndex: blk.pageIndex, printedPageLabel: blk.printedPageLabel, excerpt: blk.text.slice(0, 90) });
+            saveBookmarks(list);
+            if (activeTab === 'bookmarks') renderSidebar();
+          };
+        });
+      }
+      async function boot() {
+        const res = await fetch('./book-ir-preview.json');
+        model = await res.json();
+        document.getElementById('book-title').textContent = model.title || model.bookId;
+        document.getElementById('book-meta').textContent = `ID: ${model.bookId} · ${model.pageCount} стр. · ${model.totalBlocks} блоков · Изолированный предпросмотр песочницы ABB (не APK)`;
+        document.querySelectorAll('[data-tab]').forEach((btn) => {
+          btn.onclick = () => {
+            activeTab = btn.dataset.tab;
+            document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+            renderSidebar();
+          };
+        });
+        document.getElementById('prev-page').onclick = () => goToPage(currentPage - 1);
+        document.getElementById('next-page').onclick = () => goToPage(currentPage + 1);
+        document.getElementById('show-rejected').onchange = (e) => { showRejected = e.target.checked; renderMain(); };
+        try {
+          const saved = JSON.parse(localStorage.getItem(LS_POS) || 'null');
+          if (saved && saved.bookId === model.bookId) currentPage = saved.pageIndex || 0;
+        } catch {}
+        goToPage(currentPage);
+      }
+      boot().catch((err) => {
+        document.getElementById('main-content').innerHTML = `<div class="notice">Не удалось загрузить book-ir-preview.json: ${esc(err.message)}. Запустите предпросмотр через локальный HTTP-сервер из ABB_SANDBOX/abb-integration/reader-preview/.</div>`;
+      });
+    </script>
+  </body>
+</html>

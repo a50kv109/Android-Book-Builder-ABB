@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "sourceFile": "book_15d6c47d88431813.v1_0_0_with_search.bpkg",
+  "entryCount": 21,
+  "stages": {
+    "zipValid": true,
+    "integrityValid": true,
+    "schemaValid": true,
+    "semverValid": true,
+    "crossRefValid": true,
+    "bookIrBuilt": true,
+    "searchDbAttached": true,
+    "searchFallbackReady": false,
+    "readerModelBuilt": true
+  },
+  "diagnosticsCount": 0,
+  "diagnostics": [],
+  "bookIr": {
+    "contractVersion": "1.0.0",
+    "bookId": "book_15d6c47d88431813",
+    "title": "Введение в основы механики: учебное пособие",
+    "packageVariant": "production_lite",
+    "completenessTier": "minimal",
+    "productionReadiness": "ocr_required",
+    "pageCount": 24,
+    "blockCount": 283,
+    "anchorCount": 842,
+    "tocRootCount": 11,
+    "assetCount": 7,
+    "sourcePdfSha256": "15d6c47d88431813b568e2c05af3230c6e6a0b23ae2058041157082e514102b6",
+    "searchDb": {
+      "included": true,
+      "archivePath": "search.db",
+      "schemaVersion": "1.2.0",
+      "metadataOk": true
+    }
+  }
+}

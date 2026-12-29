@@ -1,0 +1,20 @@
+{
+  "name": "abb-bpkg-v1-sandbox-importer",
+  "private": true,
+  "version": "0.1.0-sandbox",
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test src/stage1.test.ts",
+    "lint": "tsc --noEmit",
+    "import-sample": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.2"
+  }
+}
