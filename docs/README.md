@@ -1,13 +1,10 @@
 # Комплект архитектурной документации: Android Book Builder (ABB)
 
-**Статус комплекта:** `DRAFT / ARCHITECTURE PROPOSAL` (ожидает рассмотрения и утверждения владельцем проекта)  
-**Дата исследования:** 2026-12-27  
-**Исследованный источник (Станок № 1 — BRN):**  
-- Репозиторий: `https://github.com/a50kv109/Book-Reconstruction-Navigator-BRN-` (публичный, клонирован и изучен напрямую)  
-- Зафиксированный коммит (HEAD): `e985fce` — *`docs(roadmap): update conceptual requirements for BookPackage and source PDF in BRN architecture`*  
-- Версия пакета в `package.json`: `0.1.0-m1.5` (лицензия `Apache-2.0` в корневом файле `LICENSE`)  
+**Статус комплекта:** `DRAFT / ARCHITECTURE PROPOSAL` (синхронизирован 2026-12-29; актуальный срез — см. [`../ABB_CURRENT_STATE_REPORT.md`](../ABB_CURRENT_STATE_REPORT.md) и [`../README.md`](../README.md))  
+**Первичный аудит:** 2026-12-27 (BRN `e985fce`, ниже сохранён исторический вывод этого этапа)  
+**Актуальная сверка (`ABB-0a.0`, 2026-12-28/29):** проверены `ABB main` (`63039837`), `BRN main` (`5bf3d79f`, Stage 1), `proposal/book-search-core-v1` (`18f2190b`) — см. [`./08_GAPS_AND_PROPOSALS/ABB_0A0/ABB_0A0_FACTUAL_STATE_REPORT.md`](./08_GAPS_AND_PROPOSALS/ABB_0A0/ABB_0A0_FACTUAL_STATE_REPORT.md) и [`./08_GAPS_AND_PROPOSALS/ABB_0A0/BRN_ABB_ARCHITECTURAL_PRINCIPLES_V1.md`](./08_GAPS_AND_PROPOSALS/ABB_0A0/BRN_ABB_ARCHITECTURAL_PRINCIPLES_V1.md).
 
-> **Важное ограничение этапа:** в соответствии с заданием владельца проекта, данный комплект является **исключительно проектно-архитектурной документацией**. Программный код, прототипы, Android-проект, Gradle-скрипты и изменения в репозитории BRN **не создавались и не вносились**. Окончательные архитектурные выборы, требующие решения владельца, оставлены в статусе предложений (`PROPOSED` / `OWNER DECISION REQUIRED`).
+> **Важное уточнение текущего статуса:** производственный код станка ABB (Android/Kotlin/Compose, `verify-bpkg`, `Book IR`, `BNE`, FTS5, APK) по-прежнему **не создавался (`0` строк)**. В корневом `src/` размещён только интерактивный демонстрационный веб-прототип интерфейса **`ABB Reader UI Concept 2.1`** (`18/18` unit-тестов логики прототипа, без импорта `.bpkg`). Решения `ABB-D01..D10` утверждены владельцем; остальные вопросы `Gate 0..4` остаются `OPEN / PROPOSED`.
 
 ---
 
@@ -45,7 +42,7 @@
 | 03 | [`03_INPUT_CONTRACT_BPKG.md`](./03_BOOKPACKAGE_CONTRACT/03_INPUT_CONTRACT_BPKG.md) | Входной контракт `.bpkg` (3 категории требований, профили и ограничения) |
 | 04 | [`04_INTERNAL_BOOK_MODEL.md`](./02_ARCHITECTURE/04_INTERNAL_BOOK_MODEL.md) | Внутренняя модель цифровой книги (IR) и изоляция пользовательских данных |
 | 05 | [`05_ANDROID_APP_SPEC.md`](./05_ANDROID_APPLICATION/05_ANDROID_APP_SPEC.md) | Функциональная спецификация Android-приложения, автономность и анализ ИИ |
-| 05a | [`ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md`](./05_ANDROID_APPLICATION/ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md) | **`PROPOSED`** Адаптивная дизайн-система `Concept 2.0` (`Compact/Medium/Expanded`, правило 3 открытий) |
+| 05a | [`ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md`](./05_ANDROID_APPLICATION/ABB_ADAPTIVE_READER_DESIGN_SYSTEM.md) | **`ABB-D10` / `PROPOSED`** Адаптивная дизайн-система (`Concept 2.1`: 3 класса экранов, правило 3 открытий, `PROP-11`, `ABB-D11-Proposal`) |
 | 06 | [`06_BUILD_PIPELINE_ARCHITECTURE.md`](./06_BUILD_PIPELINE/06_BUILD_PIPELINE_ARCHITECTURE.md) | Архитектура производственного конвейера ABB (9 стадий), ошибки, отчёты |
 | 07 | [`07_TECH_STACK_COMPARISON.md`](./02_ARCHITECTURE/07_TECH_STACK_COMPARISON.md) | Сравнение технологий (Kotlin+Compose, Flutter, RN/WebView) и обоснование |
 | 08 | [`08_TEMPLATE_AND_MULTI_APP_MODEL.md`](./02_ARCHITECTURE/08_TEMPLATE_AND_MULTI_APP_MODEL.md) | Модель шаблонов, массовой сборки, версионирования и воспроизводимости |
@@ -60,7 +57,8 @@
 | 17 | [`17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md`](./03_BOOKPACKAGE_CONTRACT/17_PRODUCTION_BOOKPACKAGE_SPECIFICATION_V1.md) | Проект нормативной спецификации `Production BookPackage` v1.0 (`DRAFT rev. 2`, схемы в `schemas/production-bpkg-v1.0.0-draft/`) |
 | 18 | [`18_SPECIFICATION_CONSISTENCY_REVIEW.md`](./03_BOOKPACKAGE_CONTRACT/18_SPECIFICATION_CONSISTENCY_REVIEW.md) | Целевая проверка согласованности док. 17 и 13 схем, тесты `T1..T9`, `TC-01..TC-24`, многоязычность ABB |
 | 19 | [`19_BRN_PRODUCTION_PACKAGE_REQUIREMENTS.md`](./03_BOOKPACKAGE_CONTRACT/19_BRN_PRODUCTION_PACKAGE_REQUIREMENTS.md) | Технические требования к производственному ZIP-пакету BRN → ABB (`DRAFT`, ТЗ для первого станка) |
-| — | [`DECISIONS_LOG.md`](./10_DECISIONS/DECISIONS_LOG.md) | Журнал решений (раздельно: утверждённые решения владельца, ожидающие `OD-01..OD-07`, предложения) |
+| — | [`ABB_0A0/`](./08_GAPS_AND_PROPOSALS/ABB_0A0/ABB_0A0_FACTUAL_STATE_REPORT.md) | **`FOR OWNER REVIEW`** Пакет сверки `ABB-0a.0` (6 документов: отчёт, матрица BRN↔ABB, опросник `Gate 0`, чертёж `MIN`, консолидация E1/Ванина, принципы `BRN–ABB v1.0`) |
+| — | [`DECISIONS_LOG.md`](./10_DECISIONS/DECISIONS_LOG.md) | Журнал решений (раздельно: утверждённые решения владельца `ABB-D01..D10`, `A1–A9`, ожидающие `OD-01..OD-07`, предложения) |
 
 ---
 

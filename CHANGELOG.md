@@ -5,6 +5,22 @@
 
 ---
 
+## [0.3.5-arch] — 2026-12-29 — Пакет сверки `ABB-0a.0`, принципы `BRN–ABB v1.0` и полный аудит перед обновлением на GitHub
+
+### Добавлено (изолированный пакет `docs/08_GAPS_AND_PROPOSALS/ABB_0A0/`, статус `FOR OWNER REVIEW`)
+- **`ABB_0A0_FACTUAL_STATE_REPORT.md`**, **`ABB_0A0_CONTRACT_RECONCILIATION_MATRIX.md`**, **`ABB_0A0_OWNER_DECISION_BRIEF.md`**, **`ABB_0A0_MIN_CONTRACT_BLUEPRINT.md`** — независимая сверка `ABB main` (`63039837`) ↔ `BRN Stage 1` (`5bf3d79f`) ↔ `proposal/book-search-core-v1` (`18f2190b`), матрица расхождений, краткий опросник по 9 техническим блокерам `Gate 0` (`G0-01b`, `G0-02b`, `G0-04`, `G0-05`, `G0-06`, `G0-08`, `G0-09`, `G0-10`, `G0-11` + `G0-14`, `G0-16`, `G0-17`) и чертёж минимального контракта `MIN`.
+- **`ABB_0A0_CHAT_EXPERIENCE_CONSOLIDATION.md`** — консолидация опыта внешнего чата (отчёт E1, исследование конвейера BRN, аудит Ванина, `build_verified_vanin_bpkg.py`): уточнение философии BRN как станка извлечения/регистрации/навигации (не полного «понимания» рисунков), отказ от неподтверждённой оценки «60–65%» и профиля без `source.pdf`, чек-лист антипаттернов для `verify-bpkg` и стыковка плана `E1.1` (`intro_mechanics_test_book.pdf`).
+- **`BRN_ABB_ARCHITECTURAL_PRINCIPLES_V1.md`** — свод «BRN–ABB: Основные архитектурные принципы и границы ответственности (редакция 1.0)»: происхождение обложки по факту принадлежности к полученному файлу, правовые границы (не юридические инспекторы; оговорка по Закону Украины № 2811-IX; правило подтверждения законного основания помечено как требующее юридической проработки), три постоянных положения (`Personal Use by Default`, `No Public Distribution by Default`, `Source Preservation`) и дословный текст «Назначение и условия использования».
+
+### Проверено и синхронизировано (полный аудит 2026-12-29)
+- Пройдены исполняемые проверки веб-прототипа и документации: `npm run lint` (`tsc --noEmit`) **PASS**, `npm run build` (`vite build`) **PASS**, `npx --yes tsx --test src/prototype/*.test.ts` **18/18 PASS** (5 файлов), `JSON.parse` схем `schemas/production-bpkg-v1.0.0-draft/*.schema.json` **13/13 PASS**, проверка локальных ссылок в **58 Markdown-файлах** — **0 битых ссылок**.
+- Обновлены **`README.md`**, **`ABB_CURRENT_STATE_REPORT.md`**, **`ABB_DOCUMENTATION_AUDIT.md`**, **`docs/README.md`** — устранены устаревания (`Concept 2.0` → `2.1`, `12/12` → `18/18` тестов, `ABB-D01..D08` → `ABB-D01..D10`, отражены `ABB_0A0/`, гигиена `package.json` и `public/assets/aistudio/`).
+
+### Не изменялось
+- Исходный код `src/`, `package.json`, `metadata.json`, JSON Schema `schemas/production-bpkg-v1.0.0-draft/`, контракты `17_`, `18_`, `19_`, `05_` и утверждённые решения `ABB-D01..D10` **не изменялись**. Производственный код Android/Kotlin/Compose, `verify-bpkg`, `Book IR`, `BNE`, FTS5 и APK **не создавались (`0` строк)**.
+
+---
+
 ## [0.3.4-arch] — 2026-12-28 — `ABB Reader UI Concept 2.1`, происхождение обложек (`ABB-D11-Proposal`) и двухуровневая модель Preflight (`PROPOSED`)
 
 ### Изменено в визуальном прототипе (`src/`)
